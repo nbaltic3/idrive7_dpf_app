@@ -96,8 +96,46 @@ async function run() {
     for(const phase of [1,3])d._touch(phase,button.x+button.w/2,button.y+button.h/2);
     await delay(340);
     assert(d.sheet);
+    const stack=()=>hu.stack.slice();
+    // The visible Back in a value picker keeps the category open.
+    d.sheet.select(0);
+    d.sheet.press();d.sheet.move(1);d.sheet.press();d._paintSheet();
+    await delay(120);
+    const backButton=d.sheetTargets[d.sheetTargets.length-1];
+    for(const phase of [1,3])d._touch(phase,backButton.x+20,backButton.y+20);
+    await delay(140);
+    assert.deepStrictEqual(stack(),['MAIN','PANEL']);
+    assert(!d.sheet.open && d.sheet.focus===1);
     assert(d.bottomTabs() && d.place.y>=76);
-    assert(d.tabs.every(q=>q.y>=500));
+    async function hardwareBack(){
+        await ui.close(hu.stack[hu.stack.length-1]);
+        await delay(155);
+        assert.deepStrictEqual(errors,[]);
+    }
+    assert.deepStrictEqual(stack(),['MAIN','PANEL']);
+    d.sheet.press();d._paintSheet();
+    await delay(140);
+    assert.deepStrictEqual(stack(),['MAIN','PANEL','DETAIL']);
+    await hardwareBack();
+    assert(d.sheet && !d.sheet.open && d.sheet.focus===1);
+    d.sheet.select(4);
+    d.sheet.press();d.sheet.focus=d.sheet.rows().findIndex(r=>r.label==='Diagnostic readings');
+    d.sheet.press();d._paintSheet();await delay(145);
+    assert.equal(d.sheet.child.title,'Diagnostic readings');
+    await d.sheetTargets[1].act();d._paintSheet();await delay(145);
+    assert.deepStrictEqual(stack(),['MAIN','PANEL','DETAIL','REPORT_QR']);
+    await hardwareBack();
+    assert(d.sheet.child && !d.sheet.child.nested());
+    await hardwareBack();
+    assert(d.sheet && !d.sheet.child);
+    await hardwareBack();
+    assert(!d.sheet && ui.isVisible('MAIN'));
+    await delay(120);only('drawEgr');
+    d._openTab(d._tabList().settings);await delay(220);
+    assert.deepStrictEqual(stack(),['MAIN','PANEL']);
+    assert.equal(d.barH(),66);
+    assert(d.place.oy>=0 && d.place.oy+520*d.place.scale<=d.place.h-d.barH()+1);
+    assert(d.tabs.every(q=>q.y>=520 && q.h*d.place.scale>=65));
     for(let i=0;i<6;i++){
         d.sheet.select(i);d._paintSheet();
         assert(d.sheet.rows().length>0);

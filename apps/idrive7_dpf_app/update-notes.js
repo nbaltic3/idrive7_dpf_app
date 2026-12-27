@@ -16,7 +16,7 @@ function sheet(version){
             r.text("What's new",x,94,38,p.text,{font:'bold'});
             r.text('DPF/OPF Monitor   v'+version,right-104,88,24,p.text2||p.dim,{align:'right'});
             const cx=right-35,cy=80;
-            r.roundRect(cx-35,cy-30,70,60,12,'#252a31');
+            require('./id7').button(r,p,cx-35,cy-30,70,60,'',true);
             for(const sign of [-1,1])r.line(cx-12,cy-12*sign,cx+12,cy+12*sign,3,p.text);
             r.fillRect(x,122,right-x,2,p.accent);
             for(let i=0;i<3;i++){

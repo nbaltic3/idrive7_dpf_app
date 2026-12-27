@@ -673,9 +673,7 @@ mgu.run({
             const w = Math.floor((530+extra-pad)/3);
             ['DPF','EGR','Glow plugs'].forEach((label,i)=>{
                 const x = 1030+pad+i*w;
-                cv.roundRect(x,46,w-5,50,5,i===liveGroup ? P.deep : '#191d23');
-                cv.fillRect(x+4,93,w-13,3,i===liveGroup ? P.accent : '#424952');
-                cv.text(label,x+w/2,79,22,P.text,{align:'center'});
+                ID7.button(cv,P,x,46,w-5,50,label,i===liveGroup,{size:22});
                 if (cv.own) cv.target(x,46,w-5,50,()=>{
                     liveGroup = i;
                     return redraw();
@@ -687,8 +685,7 @@ mgu.run({
         /** Live data with "show raw replies": every identifier, its reply bytes and the value. */
         function drawRaw(cv, P, d, redraw) {
             const labels=['DPF','EGR','Glow plugs'];
-            cv.roundRect(40,8,270,50,5,P.deep);
-            cv.text(translate(labels[liveGroup])+'  >',175,41,23,P.text,{align:'center'});
+            ID7.button(cv,P,40,8,270,50,labels[liveGroup],true,{next:true});
             if(cv.own)cv.target(40,8,270,50,()=>{
                 liveGroup=(liveGroup+1)%labels.length;
                 return redraw();
@@ -825,8 +822,9 @@ mgu.run({
             line('The vehicle must be moving for the cycle to run.',259,21,white);
             line('The DDE decides when regeneration starts.',291,21,P.dim);
             const label = locked ? reason : armed ? 'ARE YOU SURE?' : 'REQUEST REGEN';
-            cv.roundRect(right,330,width,78,8,reason ? '#292b30' : '#861546');
-            cv.text(label,right+width/2,380,27,locked ? red : white,{align:'center'});
+            ID7.button(cv,P,right,330,width,78,label,!reason,{
+                disabled:!!reason,size:27,color:armed?red:P.accent,textColor:locked?red:null
+            });
             if (!reason && cv.own) cv.target(right,330,width,78,onRequest,'request-regen');
             line(locked ? 'Regeneration locked' : message || reason || (armed ? 'Writes the DDE fuel counter (QFL) to 200 L.' : 'Press twice to confirm'),450,22,locked ? red : P.text2);
             if (!d.demo && d.variant) line('DDE ' + d.variant.toString(16).toUpperCase().padStart(6,'0'),487,19,P.dim);
@@ -938,9 +936,7 @@ mgu.run({
         function issuesButton(cv,P){
             if(!cv.own||!display||!display.openSheet)return;
             const x=cv.w-210,y=petrol()?465:419,w=170;
-            cv.roundRect(x,y,w,48,5,'#191d23');
-            cv.fillRect(x+4,y+45,w-8,3,P.accent);
-            cv.text('Issues?',x+w/2,y+32,22,P.text,{align:'center'});
+            ID7.button(cv,P,x,y,w,48,'Issues?',false,{action:true,next:true,size:22});
             cv.target(x,y,w,48,()=>{display.openSheet(diagnosticReadings());},'issues');
         }
         settings.onChange((key, on) => { if (key === 'clusterEnabled' && on) installer.refresh(); });
@@ -1011,9 +1007,7 @@ mgu.run({
                 resetForce();
                 ['DPF', 'Glow plugs', 'EGR'].forEach((label,i) => {
                     const x = 20, y = 24 + i*77, active = model === label;
-                    cv.roundRect(x,y,222,66,6,active ? P.deep : '#191d23');
-                    cv.fillRect(x+4,y+62,214,3,active ? P.accent : '#424952');
-                    cv.text(label,x+111,y+42,26,active ? P.text : P.text2,{align:'center'});
+                    ID7.button(cv,P,x,y,222,66,label,active,{size:26,next:active});
                     if (cv.own) cv.target(x,y,222,66,() => {
                         model = label;
                         return render();

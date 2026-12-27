@@ -68,15 +68,15 @@ function typeRow(group,settings,cluster){
             press(){return choose(focus);},
             draw(r,p){
                 r.clear(p.bg);
-                r.text('Notification type',50,67,32,p.text,{font:'bold'});
+                r.text('Notification type',50,85,32,p.text,{font:'bold'});
                 const hits=[];
                 function button(i,x,y,w,label){
                     pill(r,p,x,y,w,60,label,focus===i);
                     hits.push({x,y,w,h:60,act:()=>choose(i)});
                 }
-                button(2,r.w-218,24,168,'Back');
+                button(2,r.w-218,45,168,'Back');
                 labels.forEach((label,i)=>{
-                    const y=114+i*84;
+                    const y=122+i*80;
                     button(i,50,y,r.w-180,label);
                     r.circle(r.w-78,y+30,10,i===selected()?p.accent:p.dim);
                 });
@@ -110,18 +110,18 @@ function row(group,settings,cluster){
             draw(r,p){
                 const hits=[],x=Math.round(r.w*.28),left=Math.round(r.w*.54);
                 r.clear(p.bg);
-                r.text(title,50,73,32,p.text,{font:'bold'});
+                r.text(title,50,85,32,p.text,{font:'bold'});
                 const button=(cx,cy,w,h,label,i)=>{
                     pill(r,p,cx-w/2,cy-h/2,w,h,label,focus===i);
                     hits.push({x:cx-w/2,y:cy-h/2,w,h,act:actions[i]});
                 };
-                button(r.w-130,62,165,52,'Back',5);
-                button(x,242,166,72,'Reset',2);
+                button(r.w-130,72,165,52,'Back',5);
+                button(x,256,166,72,'Reset',2);
                 button(x-108,445,194,58,t('Zoom')+' -',3);
                 button(x+108,445,194,58,t('Zoom')+' +',4);
                 for(const key of Object.keys(directions)){
-                    const [dx,dy]=directions[key],cx=x+dx*165,cy=242+dy*104;
-                    r.roundRect(cx-65,cy-43,130,86,16,'#222830');
+                    const [dx,dy]=directions[key],cx=x+dx*165,cy=256+dy*104;
+                    pill(r,p,cx-65,cy-43,130,86,'',false);
                     for(const sign of [-1,1])r.line(cx+dx*10,cy+dy*10,cx-dx*8+sign*dy*18,cy-dy*8+sign*dx*18,4,p.text);
                     hits.push({x:cx-65,y:cy-43,w:130,h:86,act:()=>shift(dx,dy)});
                 }

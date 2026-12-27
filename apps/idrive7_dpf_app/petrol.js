@@ -123,8 +123,9 @@ function create(settings,now){
     page=tab;const d=data,W=cv.w,extra=W-1600;
     const txt=(s,x,y,size=23,c=P.text,style)=>cv.text(String(s),x,y,size,c,style);
     const button=(label,x,y,w,fn,on)=>{
-        cv.roundRect(x,y,w,52,5,on?P.deep:'#1b222a');
-        txt(label,x+w/2,y+34,22,P.text,{align:'center'});
+        const next=label.endsWith('  >');
+        ID7.button(cv,P,x,y,w,52,next?label.slice(0,-3):label,on,
+            {size:22,next:next||(tab==='3D VIEW'&&on)});
         if(cv.own)cv.target(x,y,w,52,()=>{fn();return refresh();},label);
     };
     const convert=(k,v)=>!Number.isFinite(v)?null:units[k]==='C'?T(v):k==='distance'?dist(v):v;

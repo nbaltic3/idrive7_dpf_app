@@ -26,6 +26,7 @@ const ROW_H = 66, GAP = 8;
 
 /* ---------------- drawing helpers ---------------- */
 function pill(r, t, x, y, w, h, label, on, opts) {
+    if(t.button)return t.button(r,t,x,y,w,h,label,on,opts);
     const o = opts || {}, S = t.sel || t.accent;
     const c = o.color || S;
     r.roundRect(x, y, w, h, h / 2, on ? withAlpha(c, 0.9) : withAlpha('#ffffff', 0.08));

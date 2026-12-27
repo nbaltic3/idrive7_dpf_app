@@ -93,7 +93,7 @@ function create(settings,signals,log,now,onStage){
                 press(){return actions[focus]();},
                 draw(r,p){
                     r.clear(p.bg);
-                    r.text(title,50,73,32,p.text,{font:'bold'});
+                    r.text(title,50,86,32,p.text,{font:'bold'});
                     const hits=[],x=Math.round(r.w*.51);
                     function button(i,left,y,w,label){
                         pill(r,p,left,y,w,56,label,focus===i);
@@ -110,7 +110,7 @@ function create(settings,signals,log,now,onStage){
                     button(4,right,219,250,stopCycle?'Test ON':'TEST');
                     r.text(enabled()?result:'Test OFF',right,332,22,p.dim);
                     if(failure)r.text(failure.slice(0,68),65,483,19,p.warn,{literal:true});
-                    button(5,r.w-226,30,176,'Back');
+                    button(5,r.w-226,46,176,'Back');
                     return hits;
                 }};
         }};

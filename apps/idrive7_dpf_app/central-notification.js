@@ -120,14 +120,14 @@ function create(ctx){
             draw(r,p){
                 const hits=[],x=Math.round(r.w*.38),right=Math.round(r.w*.69);
                 r.clear(p.bg);
-                r.text(title,48,55,30,p.text,{font:'bold'});
+                r.text(title,48,84,30,p.text,{font:'bold'});
                 function button(i,left,y,w,label){
                     pill(r,p,left,y,w,50,label,focus===i);
                     hits.push({x:left,y,w,h:50,act:actions[i]});
                 }
                 const values=[enabled()?'ON':'OFF',names[mode()],...stages.map(s=>settings.get(key(s))===false?'OFF':'ON'),seconds()+' s'];
                 ['Central display alerts','Notification display mode',...labels,'Popup duration'].forEach((label,i)=>{
-                    const y=85+65*i;
+                    const y=115+63*i;
                     r.text(label,50,y+34,24,testing&&stage===stages[i-2]?p.warn:p.text);
                     button(i,x,y,Math.round(r.w*.26),values[i]);
                 });
@@ -137,7 +137,7 @@ function create(ctx){
                 r.text(reverse?'Service unavailable':result,right,310,21,p.text);
                 if(failure)r.text(failure.slice(0,38),right,348,17,p.warn,{literal:true});
                 r.text('Adjust only when parked.',right,439,20,p.warn);
-                button(8,r.w-216,16,166,'Back');
+                button(8,r.w-216,48,166,'Back');
                 return hits;
             }};
     }};

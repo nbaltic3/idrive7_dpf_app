@@ -1,4 +1,4 @@
-# DPF/OPF Monitor v0.3.0 — Pre-release
+# DPF/OPF Monitor v0.3.1 — Pre-release
 
 - Illustrated Settings with red, orange and blue themes.
 - Engine profile is now under General, below Language.

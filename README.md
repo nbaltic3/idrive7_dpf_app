@@ -18,6 +18,8 @@ Monitoring was developed on a BMW X5 G05 25d with iDrive 7. The regeneration req
 
 ## Screenshots
 
+The animations show the red theme in the iDrive 7 emulator.
+
 ### Diesel · DPF, glow plugs and EGR
 
 ![DPF/OPF Monitor showing a regeneration](screenshots/overview.gif)

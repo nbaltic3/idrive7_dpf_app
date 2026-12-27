@@ -145,7 +145,7 @@ function open(ctx){
     let offset=0,limit=0,controller=false;
     const clamp=y=>Math.max(0,Math.min(limit,y));
     return {
-        title,rows,
+        title,rows,nested:()=>!!code,
         move(d){if(code)code.move(d);else{controller=true;offset=clamp(offset+d*height);}},
         scroll(dy){if(code)code.move(dy);else{controller=false;offset=clamp(offset+dy);}},
         top(){return offset===0;},

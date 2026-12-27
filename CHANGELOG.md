@@ -1,3 +1,10 @@
+## 0.3.1 — Settings and navigation
+
+- Illustrated Settings with red, orange and blue themes.
+- Engine profile is now under General, below Language.
+- Bottom navigation leaves the top bar free for iDrive.
+- Performance optimizations.
+
 ## 0.3.0 — Settings and navigation
 
 - Move Engine profile directly below Language in General.

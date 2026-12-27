@@ -65,7 +65,7 @@ function viewer(rows){
 
 function icon(r,p,x,y,selected){
     // Decorative finder marks only. This button contains no report data.
-    r.roundRect(x,y,116,94,8,selected?p.sel||p.accent:'#272e36');
+    pill(r,p,x,y,116,94,'',selected);
     r.fillRect(x+20,y+9,76,76,'#ffffff');
     const ink='#101419';
     for(const pair of [[0,0],[36,0],[0,36]]){

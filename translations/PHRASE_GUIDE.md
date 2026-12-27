@@ -455,3 +455,9 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `The top bar stays free for iDrive.` | Settings |
 | `Performance optimizations` | Settings |
 | `Background charts and diesel 3D View.` | Settings |
+| `Consistent buttons` | Settings → Information → Release notes |
+| `Buttons now use your theme colour.` | Settings → Information → Release notes |
+| `Slimmer navigation` | Settings → Information → Release notes |
+| `More space for readings and controls.` | Settings → Information → Release notes |
+| `3D View` | Settings → Information → Release notes |
+| `Improved visibility on iDrive 7.` | Settings → Information → Release notes |

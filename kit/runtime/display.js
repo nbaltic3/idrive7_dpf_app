@@ -115,16 +115,22 @@ class Display {
         this.ownHidden = new Set();                  // more bar buttons left out where the kit runs the screen (hideButton)
         G.onConfirm(() => { this.lastWords = null; this.tickHandlers.forEach((fn) => fn()); });   // a reset asks / runs out
         const canvasScreens = (spec.screens || []).filter((s) => s.kind === 'canvas');
+        this.sheetStates=canvasScreens.filter(s=>s.sheetState).map(s=>s.name);
+        this.depth=0;
         this.screen = canvasScreens[0] || null;
         if (!this.screen) return;
         this.ui.onVisible((name, v) => {
+            if(this.sheetStates.includes(name) || (name===this.screen.name && this.depth)){
+                this._sheetVisibility();
+                return;
+            }
             if (name === 'SETTINGS') { this._syncVisible(); if (!v) this._lost(); return; }
             if (name !== this.screen.name) return;
             if (v) this.barOff = 0;                   // the HMI builds the screen afresh
             if (!v) this.closeSheet();
             this._syncVisible();
         });
-        if (this.ui.onFocus) this.ui.onFocus((name) => { if (name === this.screen.name) { this._syncVisible(); this._lost(); } });
+        if (this.ui.onFocus) this.ui.onFocus((name) => { if (name === this.screen.name || this.sheetStates.includes(name)) { this._syncVisible(); this._lost(); } });
         settings.onChange((k) => {
             if (k === 'layout' || k === 'renderer') this.closeSheet();
             if (k === 'layout') { this._place(); this.lastWords = null; }
@@ -288,6 +294,62 @@ class Display {
         this.log.info('display: back (controller pushed left)');
         Promise.resolve(this.ui.close(this.screen.name)).catch((e) => this.log.warn('back: ' + e));
     }
+    // The renderer receives knob/tilt, but BACK belongs to RHMI. Mirror the
+    // visible menu depth in native states so BACK pops a state, never MAIN.
+    _sheetLevel() {
+        const s=this.sheet;
+        if(!s || !this.sheetStates.length)return 0;
+        const current=s.child||s;
+        return Math.min(this.sheetStates.length,1+(s.child||s.open?1:0)+(current.nested&&current.nested()?1:0));
+    }
+    _routeSheet() {
+        if(this.returning || !this.sheetStates.length || this.routing)return;
+        const goal=this._sheetLevel();
+        if(goal===this.depth)return;
+        const opening=goal>this.depth;
+        const name=this.sheetStates[opening?this.depth:this.depth-1];
+        this.depth+=opening?1:-1;
+        this.routing=true;
+        Promise.resolve().then(()=>opening?this.ui.open(name):this.ui.close(name)).then(()=>{
+            this.routing=false;
+            this._routeSheet();
+        }).catch(e=>{
+            this.log.warn('sheet state: '+e);
+            this.routing=false;
+            this.depth=0;
+            this.sheetStates=[];
+            this._syncVisible();
+        });
+    }
+    _sheetVisibility() {
+        // The two visible events can arrive in either order. Never reopen a
+        // state on Home. Only unwind if a lower state is actually visible.
+        clearTimeout(this.visibilityTimer);
+        this.visibilityTimer=setTimeout(()=>{
+            if(this.routing || this.returning){this._sheetVisibility();return;}
+            let top=this.sheetStates.length;
+            while(top && !this.ui.isVisible(this.sheetStates[top-1]))top--;
+            if(!top && !this.ui.isVisible(this.screen.name)){
+                this.depth=0;
+                this.closeSheet();
+            }else if(top<this.depth && this.sheet){
+                this.depth=top;
+                this.sheetHead=false;
+                if(!top)this.closeSheet();
+                else{
+                    const s=this.sheet;
+                    this.returning=true;
+                    Promise.resolve().then(()=>s.back()).then(()=>{
+                        this.returning=false;
+                        if(this.sheet===s)this._paintSheet();
+                    }).catch(e=>{this.returning=false;this.log.warn('sheet back: '+e);this.closeSheet();});
+                }
+            }
+            this._syncVisible();
+            this._pageChanged();
+            if(this.sheet)this._paintSheet();
+        },80);
+    }
     /** A sheet can be shown now (else the app falls back to the HMI's own screens). */
     canSheet() { return this.own() && this.active(); }
 
@@ -305,6 +367,7 @@ class Display {
         if (!this.sheet) return;
         const sh = this.sheet;
         this.sheet = null; this.sheetTargets = null; this.sheetHead = false;
+        this._routeSheet();
         if (this.sheetTimer) { clearInterval(this.sheetTimer); this.sheetTimer = null; }
         if (this.saved) { this.app = this.saved; this.saved = null; }
         this.lastWords = null;
@@ -324,15 +387,16 @@ class Display {
     }
     _paintSheet() {
         if (!this.sheet) return;
+        this._routeSheet();
         if (!this.active() || !this.place.full) return;
-        const L = this.last, sc = this.place.scale;
+        const L = this.last || this.saved, sc = this.place.scale;
         if (!L) return;
         const pw = this.pageWidth();
         const r = this.sheetRec && this.sheetRec.textScale === sc && this.sheetRec.w === pw ? this.sheetRec : (this.sheetRec = new Recorder(pw, PAGE.h, { textScale: sc }));
         r.reset();
         r.extra = this.place.extra || 0;
         let targets = [];
-        try { targets = this.sheet.draw(r, this.theme()) || []; } catch (e) { this.log.error('sheet draw', e); }
+        try { targets = this.sheet.draw(r, this.controlTheme()) || []; } catch (e) { this.log.error('sheet draw', e); }
         this.sheetTargets = targets;
         // the header keeps the app's tabs (Settings lit for the settings): a tab leaves the sheet for that page
         this.app = {
@@ -593,7 +657,9 @@ class Display {
             if(this.bottomTabs() && HMI===HMI7){a.y=FULL.headH;a.h-=a.y;}
             const w = a.w - HMI.left, h = a.h;
             const ah = h - this.headH() - this.barH();
-            let src = FULL.src, s, pageW = PAGE.w;
+            // Bottom navigation no longer overlaps the top of the logical page.
+            // Include rows starting at y=8 and the tops of the cutaway models.
+            let src = this.bottomTabs() ? {x:0,y:0,w:PAGE.w,h:PAGE.h} : FULL.src, s, pageW = PAGE.w;
             if (HMI === HMI8 && this.screen && this.screen.wide) {
                 // a wide page (app.json "wide": true, mgu-apps-id8): as high as on iDrive 7 (520), as wide as iDrive 8's
                 // area then allows (about 2200): the app reads ctx.pageWidth() and lays its page out across it
@@ -655,7 +721,11 @@ class Display {
     /** the screen is up and not covered by an HMI popup */
     _shown() {
         // the HMI's settings screen over ours (no drawn settings: another renderer, software): it shows, not our picture
-        return this.ui.isVisible(this.screen.name) && !this.ui.isVisible('SETTINGS') && (!this.ui.hasFocus || this.ui.hasFocus(this.screen.name));
+        let state=this.screen.name;
+        if(this.sheet || this.depth || this.routing){
+            for(const name of this.sheetStates)if(this.ui.isVisible(name))state=name;
+        }
+        return this.ui.isVisible(state) && !this.ui.isVisible('SETTINGS') && (!this.ui.hasFocus || this.ui.hasFocus(state));
     }
 
     _syncVisible() {
@@ -946,7 +1016,7 @@ class Display {
      * frame in the surface's own pixels (xf). Software playback skips this part.
      */
     _drawChrome(r) {
-        const pl = this.place, t = this.theme(), W = pl.w, H = pl.h;
+        const pl = this.place, t = this.controlTheme(), W = pl.w, H = pl.h;
         const c = this.chromeRec || (this.chromeRec = new Recorder(W, H));
         c.reset();
         const tb = this.own() ? this._tabList() : r.chrome.tabs || { tabs: [], sel: -1, badges: [] };
@@ -972,13 +1042,13 @@ class Display {
         // the page button (or row) the controller is on, and one just pressed
         const k = pl.scale, onPage = (key) => !this.sheet && key && (this.pageTargets || []).find((q) => 'tgt:' + q.key === key);
         const pt = onPage(this.focusKey), pp = Date.now() - this.pressedT < 300 && onPage(this.pressed);
-        if (pp) c.roundRect(pp.x * k + pl.ox, pp.y * k + pl.oy, pp.w * k, pp.h * k, (pp.r != null ? pp.r : pp.h / 2) * k, G.withAlpha(t.sel || t.accent, 0.35));
+        if (pp) c.roundRect(pp.x * k + pl.ox, pp.y * k + pl.oy, pp.w * k, pp.h * k, (pp.r != null ? pp.r : this.bottomTabs() ? 0 : pp.h / 2) * k, G.withAlpha(t.sel || t.accent, 0.35));
         // the controller on a page that scrolls: a frame round the page; on a list (cv.scroll = { y, bar }) its
         // scroll bar in the colour of the selection (bar: where the page drew it, so it moves with the list)
         const sb = this.focusKey === 'scroll' && !this.sheet && this.pageScroll;
         if (sb === true) c.strokeRoundRect(hx + 6, this.headH() + 6, W - hx - 12, H - this.barH() - this.headH() - 12, 14, 3, G.withAlpha(t.sel || t.accent, 0.8));
         else if (sb && sb.bar) c.roundRect((sb.bar.x - 2) * k + pl.ox, sb.bar.y * k + pl.oy, (sb.bar.w + 4) * k, sb.bar.h * k, (sb.bar.w / 2 + 2) * k, t.sel || t.accent);
-        if (pt) c.strokeRoundRect(pt.x * k + pl.ox - 5, pt.y * k + pl.oy - 5, pt.w * k + 10, pt.h * k + 10, (pt.r != null ? pt.r : pt.h / 2) * k + 5, 3, t.sel || t.accent);
+        if (pt) c.strokeRoundRect(pt.x * k + pl.ox - 5, pt.y * k + pl.oy - 5, pt.w * k + 10, pt.h * k + 10, (pt.r != null ? pt.r : this.bottomTabs() ? 0 : pt.h / 2) * k + 5, 3, t.sel || t.accent);
         if(this.bottomTabs()){
             if(hx>0)c.clip(0,0,hx,HMI.colEnd-pl.y).clear(0).noclip();
             drawCredit(c,W-18,18);
@@ -1032,9 +1102,13 @@ class Display {
      * Height of the kit's slim bar: 0 for a screen with "bar": false in app.json (a game: its
      * bar buttons still exist in the HMI under the surface, for focus and taps, but aren't drawn).
      */
+    controlTheme() {
+        const p=this.theme();
+        return this.bottomTabs() ? this.cockpit.theme(p,this.settings) : p;
+    }
     bottomTabs() { return !!this.cockpit && this.ownable(); }
     barH() {
-        if(this.bottomTabs())return HMI===HMI8 ? 96 : 84;
+        if(this.bottomTabs())return HMI===HMI8 ? 76 : 66;
         if (this.screen && (this.screen.bar === false || this.screen.chrome === false)) return 0;
         // the kit's bar with nothing left on it (its buttons on the page, Settings a tab): no bar
         return this.ownable() && !this.buttons().length ? 0 : FULL.barH;

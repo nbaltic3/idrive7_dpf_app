@@ -14,10 +14,41 @@
 const G = require('./kit/gauges');
 const { withAlpha, mix } = require('./kit/canvas');
 
+const colours={red:'#ff2847',orange:'#ff8729',blue:'#219aff'};
+function glow(r,x,y,w,h,c){
+    for(let i=0;i<32;i++)r.fillRect(x+i*w/32,y,w/32,h,withAlpha(c,.58-i*.016));
+}
+
+// Shared by page controls and the full-screen settings sheets. Hit areas are
+// owned by the caller so changing the appearance never changes an action.
+function button(r,p,x,y,w,h,label,on,options){
+    const o=options||{},disabled=o.disabled,accent=o.color||p.accent;
+    const cy=y+h/2;
+    r.fillRect(x,y,w,h,disabled?'#111419':'#10161d');
+    if(on&&!disabled){
+        glow(r,x,y,w,h,accent);
+        r.fillRect(x,y,5,h,accent);
+    }else if(!disabled){
+        r.fillRect(x,y+h-2,w,2,'#303b49');
+        if(o.action)r.fillRect(x,y,4,h,accent);
+    }
+    if(!label)return;
+    const back=label==='Back',next=o.next;
+    const arrow=back||next;
+    const size=o.size||24,style={font:'bold',align:'center'};
+    const fit=Math.min(size,size*(w-(arrow?54:24))/Math.max(1,r.textWidth(label,size,style)));
+    const fg=o.textColor||(disabled?'#929ba8':on?'#ffffff':'#dae4f1');
+    r.text(label,x+w/2+(back?10:next?-10:0),cy+fit*.35,fit,fg,style);
+    if(arrow){
+        const a=back?x+24:x+w-24,b=a+(back?8:-8);
+        r.line(b,cy-8,a,cy,2.5,fg);r.line(a,cy,b,cy+8,2.5,fg);
+    }
+}
+
 const ACCENTS = {
-    red: { accent: '#e8291c', deep: '#3d0d09', border: '#5c2219' },
-    blue: { accent: '#2f8dff', deep: '#0b2140', border: '#1f3f66' },
-    orange: { accent: '#ff7a1a', deep: '#3d1c06', border: '#663816' },
+    red: { accent: colours.red, deep: '#3d0d09', border: '#5c2219' },
+    blue: { accent: colours.blue, deep: '#0b2140', border: '#1f3f66' },
+    orange: { accent: colours.orange, deep: '#3d1c06', border: '#663816' },
 };
 
 function palette(name) {
@@ -153,4 +184,4 @@ function pill(cv, P, xr, y, text, color) {
     return xr - w;
 }
 
-module.exports = { palette, value, slantBar, card, spark, stat, row, pill, fmt };
+module.exports = { button, colours, glow, palette, value, slantBar, card, spark, stat, row, pill, fmt };

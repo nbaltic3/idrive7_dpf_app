@@ -2,7 +2,11 @@
 const {listSheet}=require('./kit/sheet');
 const {t}=require('./kit/i18n');
 const {withAlpha}=require('./kit/canvas');
-const colours={red:'#ff2847',orange:'#ff8729',blue:'#219aff'};
+const {colours,glow,button}=require('./id7');
+function theme(p,settings){
+    const accent=colours[settings.get('accent')]||colours.red;
+    return Object.assign({},p,{accent,sel:accent,button});
+}
 const white='#ffffff',dim='#acbed2';
 const categories=['General','Notifications','Theme and graphics','Monitoring','Diagnostic readings','Information'];
 const icons=['sliders','bell','screen','dial','pulse','info'];
@@ -10,9 +14,6 @@ function label(r,text,x,y,size,c,max,align,bold){
     const opt={literal:true,align:align||'left',font:bold?'bold':'regular'};
     const str=t(String(text));
     r.text(str,x,y,Math.min(size,size*max/Math.max(1,r.textWidth(str,size,opt))),c,opt);
-}
-function glow(r,x,y,w,h,c){
-    for(let i=0;i<32;i++)r.fillRect(x+i*w/32,y,w/32,h,withAlpha(c,.58-i*.016));
 }
 function icon(r,name,x,y,c,k){
     const line=(...p)=>r.polyline(p.map(a=>[x+a[0]*k,y+a[1]*k]),2.1*k,c);
@@ -47,16 +48,16 @@ function navigation(r,settings,tb,x,y,w,h){
     r.tabRects=tb.tabs.map((tab,i)=>{
         const a=x+i*tw,on=i===tb.sel,c=on?white:dim;
         if(on){glow(r,a,y,tw,h,accent);r.fillRect(a,y,tw,4,accent);}
-        else r.fillRect(a,y+16,1,h-32,'#303842');
+        else r.fillRect(a,y+12,1,h-24,'#303842');
         const name=tab==='Settings'?'sliders':/3D/i.test(tab)?'cube':/live/i.test(tab)?'graph':/history/i.test(tab)?'clock':/regen/i.test(tab)?'engine':'dial';
-        icon(r,name,a+35,y+h/2,c,1);
-        label(r,t(tab).toUpperCase(),a+62,y+h/2+9,24,c,tw-76,'left',true);
+        icon(r,name,a+35,y+h/2,c,.92);
+        label(r,t(tab).toUpperCase(),a+62,y+h/2+8,23,c,tw-76,'left',true);
         return {i,x:a,y,w:tw,h};
     });
     badges.forEach((b,i)=>{
-        const cy=y+h/2+(i-(badges.length-1)/2)*36,color=b.color||'#ffb900';
-        r.roundRect(x+w-reserve+8,cy-16,reserve-16,32,7,withAlpha(color,.18));
-        label(r,b.text,x+w-reserve/2,cy+7,21,color,reserve-25,'center',true);
+        const cy=y+h/2+(i-(badges.length-1)/2)*30,color=b.color||'#ffb900';
+        r.roundRect(x+w-reserve+8,cy-13,reserve-16,26,5,withAlpha(color,.18));
+        label(r,b.text,x+w-reserve/2,cy+6,18,color,reserve-25,'center',true);
     });
 }
 const filters={};
@@ -210,11 +211,12 @@ function panel(settings,options){
             targets.push({x:16,y,w:424,h:72,act(){sh.select(i);sh.controller=false;}});
         });
         r.roundRect(x,45,w,150,8,'#111922');
-        r.fillRect(x+30,78,56,4,accent);
+        r.fillRect(x+30,69,56,4,accent);
         const info=['DPF/OPF Monitor','KOMBI / iDrive / Audio','Red / Orange / Blue',petrol?'OPF':'DPF','UDS / OBD','DPF/OPF Monitor'];
-        label(r,sh.open?sh.open.label:categories[category],x+30,129,38,white,w-580,'left',true);
-        label(r,sh.open?'Back':info[category],x+30,168,25,dim,w-580);
-        if(sh.open)targets.push({x,y:45,w,h:150,act:()=>sh.back()});
+        label(r,sh.open?sh.open.label:categories[category],x+30,121,36,white,w-580,'left',true);
+        const backX=x+30;
+        button(r,{accent},backX,141,166,46,'Back',false,{size:22});
+        label(r,info[category],backX+186,172,22,dim,w-780);
         artwork(r,category,end-286,120,accent,petrol,options.version);
         const rows=sh.rows();
         sh.focus=sh.open?sh.focus:clamp(sh.focus,rows.length);
@@ -252,8 +254,9 @@ function panel(settings,options){
             }});
         });
         if(rows.length>5)r.roundRect(end+9,203+start*305/rows.length,6,1525/rows.length,3,dim);
+        targets.push({x:backX-8,y:135,w:182,h:58,act:()=>sh.open?sh.back():'close'});
         return targets;
     };
     return sh;
 }
-module.exports={navigation,panel};
+module.exports={navigation,panel,theme};

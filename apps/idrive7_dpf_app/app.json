@@ -1,7 +1,7 @@
 {
   "id": "idrive7_dpf_app",
   "title": "DPF/OPF Monitor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "nativePopup": true,
   "screens": [
     {
@@ -28,7 +28,10 @@
         ]
       ],
       "wide": true
-    }
+    },
+    { "name": "PANEL", "kind": "canvas", "title": "Settings", "sheetState": true, "parent": false },
+    { "name": "DETAIL", "kind": "canvas", "title": "Settings", "sheetState": true, "parent": false },
+    { "name": "REPORT_QR", "kind": "canvas", "title": "Diagnostic readings", "sheetState": true, "parent": false }
   ],
   "settings": [
     {
@@ -787,7 +790,10 @@
   },
   "stateIds": {
     "MAIN": 1,
-    "SETTINGS": 11
+    "PANEL": 11,
+    "DETAIL": 16,
+    "REPORT_QR": 21,
+    "SETTINGS": 26
   },
   "description": "Live diesel DPF monitoring and read-only petrol OPF preview on selected BMWs. Track soot, temperatures, pressure and regeneration with history, background monitoring, KOMBI alerts, ID7 Home widgets and realistic 3D cutaways. Experimental diesel driving regeneration request. ID8 untested.",
   "vendor": "sas46",
