@@ -134,6 +134,7 @@ class Settings {
     constructor(schema) {
         this.schema = schema || [];
         this.file = path.join(DATA_DIR, 'settings.json');
+        this.hadSettings = fs.existsSync(this.file);
         this.values = {};
         this.listeners = [];
         for (const s of this.schema) this.values[s.key] = s.default;
@@ -579,7 +580,8 @@ function wireSettings(ctx) {
             if (d.sheet && d.sheet.settings) { d.closeSheet(); return null; }
             // every app's last row: its log as QR codes (qrlog.js), for an issue sent without SSH
             const qrRow = { label: 'QR log', value: 'The app\'s log as codes to photograph', open: () => qrLogSheet({ file: LOG_FILE, app: SPEC.id, version: SPEC.version }) };
-            const sh = listSheet(settings, null, { version: SPEC.version, extra: () => settingsRows.concat([qrRow]) });
+            const options={version: SPEC.version, extra: () => settingsRows.concat([qrRow])};
+            const sh = d.cockpit && d.own() ? d.cockpit.panel(settings,options) : listSheet(settings,null,options);
             sh.settings = true;
             sh.onClose = () => { if(sh.child && sh.child.onClose)sh.child.onClose(); refresh(); };
             if (d.openSheet(sh)) return null;

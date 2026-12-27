@@ -430,6 +430,25 @@
     "Always visible: large card with adjustable position and size.": "始终显示：大卡片的位置和大小可调。",
     "BC button functions are unavailable while the card is visible.": "显示大卡片时，BC 按钮功能不可用。",
     "Position (Always visible option)": "位置（始终显示选项）",
-    "iDrive screen notifications": "iDrive 屏幕通知"
+    "iDrive screen notifications": "iDrive 屏幕通知",
+    "What's new": "更新内容",
+    "Five-minute charts": "近 5 分钟的图表",
+    "Diesel 3D View": "柴油发动机 3D 视图",
+    "DPF and OPF charts now update in the background.": "DPF 和 OPF 图表现在可在后台更新。",
+    "DPF, glow plugs and EGR update together.": "DPF、预热塞和 EGR 数据同步更新。",
+    "Release notes": "更新说明",
+    "Reopen this screen from Settings after any update.": "更新后可从设置中重新打开此页面。",
+    "General": "基本设置",
+    "Notifications": "通知",
+    "Theme and graphics": "主题和显示",
+    "Monitoring": "监测",
+    "Information": "信息",
+    "Red / Orange / Blue": "红色 / 橙色 / 蓝色",
+    "New Settings layout": "新设置界面",
+    "Choose Diesel or Petrol in General, below Language.": "在基本设置中选择柴油或汽油。",
+    "Bottom navigation": "底部选项卡",
+    "The top bar stays free for iDrive.": "为 iDrive 保留顶部空间。",
+    "Performance optimizations": "性能提升",
+    "Background charts and diesel 3D View.": "后台图表和柴油发动机 3D 视图。"
   }
 }

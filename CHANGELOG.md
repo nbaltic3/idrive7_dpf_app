@@ -1,3 +1,13 @@
+## 0.3.0 — Settings and navigation
+
+- Move Engine profile directly below Language in General.
+- Group full-screen settings into six illustrated categories with red, orange and blue accents.
+- Move full-screen navigation below the page to leave the iDrive status area free.
+
+- Keep the four DPF or OPF Overview charts updated during background monitoring.
+- Refresh DPF, glow plug and EGR readings together while diesel 3D View is open.
+- Show a dismissible summary of changes on the first full-screen launch after an update.
+
 ## 0.2.12 — KOMBI notifications without a map
 
 - On supported iDrive 7 clusters, notifications automatically switch to the large card when the map is unavailable or Assisted Driving View is active.

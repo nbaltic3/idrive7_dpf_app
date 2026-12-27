@@ -395,6 +395,25 @@
     "Always visible: large card with adjustable position and size.": "Sempre visibile: notifica grande con posizione e dimensioni regolabili.",
     "BC button functions are unavailable while the card is visible.": "Quando la notifica grande è visibile, le funzioni del tasto BC non sono disponibili.",
     "Position (Always visible option)": "Posizione (opzione Sempre visibile)",
-    "iDrive screen notifications": "Notifiche sullo schermo iDrive"
+    "iDrive screen notifications": "Notifiche sullo schermo iDrive",
+    "What's new": "Novità",
+    "Five-minute charts": "Grafici degli ultimi cinque minuti",
+    "Diesel 3D View": "Vista 3D diesel",
+    "DPF and OPF charts now update in the background.": "I grafici DPF e OPF si aggiornano in background.",
+    "DPF, glow plugs and EGR update together.": "DPF, candelette ed EGR si aggiornano insieme.",
+    "Release notes": "Note di rilascio",
+    "Reopen this screen from Settings after any update.": "Puoi riaprire questa schermata dalle impostazioni.",
+    "General": "Generali",
+    "Notifications": "Notifiche",
+    "Theme and graphics": "Tema e grafica",
+    "Monitoring": "Monitoraggio",
+    "Information": "Informazioni",
+    "Red / Orange / Blue": "Rosso / Arancio / Blu",
+    "New Settings layout": "Nuove impostazioni",
+    "Choose Diesel or Petrol in General, below Language.": "In Generali, sotto Lingua, scegli Diesel o Benzina.",
+    "Bottom navigation": "Navigazione in basso",
+    "The top bar stays free for iDrive.": "La barra superiore resta libera per iDrive.",
+    "Performance optimizations": "Ottimizzazioni delle prestazioni",
+    "Background charts and diesel 3D View.": "Grafici in background e Vista 3D diesel."
   }
 }

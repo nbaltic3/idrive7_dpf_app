@@ -71,18 +71,29 @@ async function run() {
 
     await delay(2400);
     assert(calls.includes(1)&&calls.every(id=>id===1||id===34));
-    assert(reads[0]===0xf150&&reads.includes(0x5444)&&reads.every(id=>[0xf150,0x5444,0x5446,0x5448,0x54b7,0x579b,0x55c8,0x55ce,0x54b6,0x57cc].includes(id)),JSON.stringify(reads));
+    assert(reads[0]===0xf150&&reads.includes(0x5444)&&reads.every(id=>[0xf150,0x5889,0x5444,0x5446,0x5448,0x54b7,0x579b,0x55c8,0x55ce,0x54b6,0x57cc].includes(id)),JSON.stringify(reads));
     assert(!d.tabInfo.tabs.includes('Regeneration'));
+    const id7=require(path.join(app,'id7')),stat=id7.stat;
+    const history=[];
+    id7.stat=(...args)=>{history.push(args[5].history);return stat(...args);};
     hu.ui.home();await delay(200);
     reads.length=calls.length=0;
-    // DME8FF_R has no validated OPF regen DID. No substitute OBD or diesel polling.
+    // Only the four Overview chart signals, even with no visible widget.
     await delay(2200);
-    assert.deepStrictEqual(calls,[]);
+    const chart=[0x5444,0x57cc,0x579b,0x5889].sort();
+    assert.deepStrictEqual(reads.slice().sort(),chart);
+    assert(calls.every(sid=>sid===34));
+    reads.length=0;
     place(1);await delay(350);
-    assert.deepStrictEqual(reads.slice().sort(),[0x5444,0x579b].sort());
+    assert.deepStrictEqual(reads.slice().sort(),chart);
     reads.length=0;place(2);await delay(350);
-    assert.deepStrictEqual(reads.slice().sort(),[0x5444,0x579b,0x57cc].sort());
+    assert.deepStrictEqual(reads.slice().sort(),chart);
     place(0);assert(calls.every(sid=>sid===34));
+    assert.equal(history.length,0);
+    await hu.ui.open('MAIN');await delay(350);
+    await d.onTab(d.tabInfo.tabs.indexOf('Live data'));
+    assert(history.length>=4);
+    for(const series of history.slice(-4))assert(series.filter(Number.isFinite).length>=2,JSON.stringify(series));
     assert.equal(writes.length,0);
     assert(!hu.settings.shown(hu.settings.item('experimentalRegen')));
     assert(!hu.settings.shown(hu.settings.item('glowCylinders')));

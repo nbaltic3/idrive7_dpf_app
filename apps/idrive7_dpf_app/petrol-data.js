@@ -18,7 +18,7 @@ function create(link,now,two=()=>false,rate=()=>2) {
     return link.diag.physical(ecu,sid,data,ms,match,{maxRetries:0});
  }},{ecu:18});
  const values={},raw={},masks={},retry={};
- let cursor=0,rotation=0;
+ let cursor=0,rotation=0,checkedLambda=false;
  const kTTL=key=>key==='rpm'?15000:lifetime(rate(),rotation);
  async function read(key,spec){
     const [obd,bytes,factor,offset,unit]=spec;
@@ -31,13 +31,19 @@ function create(link,now,two=()=>false,rate=()=>2) {
  }
  async function poll(active,keys,bank){
     if(!active()||!keys.length)return;
+    const chart=bank!=null&&keys.includes('lambda');
+    // Use outlet temperature only after the preferred chart source is unavailable.
+    if(chart&&checkedLambda&&!Number.isFinite(snapshot(false).lambda))keys=keys.concat('outlet');
     await dme.poll(active,keys,bank);
+    if(chart&&active())checkedLambda=true;
     if(!active()||!keys.some(k=>fields[k]))return;
     // Avoid a redundant OBD sensor request while the BMW reading is fresh.
     const useDmeLambda=keys.includes('lambda')&&Number.isFinite(dme.snapshot(false).lambda);
+    if(bank!=null && useDmeLambda)return;
     const wanted=['rpm',...keys.filter(k=>fields[k]&&k!=='rpm'&&!(k==='lambda'&&useDmeLambda))];
     rotation=wanted.length-1;
     for(const k of ['rpm',...wanted.slice(1).map((_,i)=>wanted[1+(i+cursor)%(wanted.length-1)]).slice(0,4)]){
+        if(bank!=null && k==='rpm')continue;
         let spec=fields[k];
         let id=parseInt(spec[0],16);
         const base=Math.floor((id-1)/32)*32;
@@ -67,7 +73,11 @@ function create(link,now,two=()=>false,rate=()=>2) {
  }
  function snapshot(full=true){
     const d=dme.snapshot(full);
-    if(!full)return d;
+    if(!full){
+        const lambda=values.lambda;
+        if(d.lambda==null&&lambda&&now()-lambda.time<lambda.ttl)d.lambda=lambda.value;
+        return d;
+    }
     for(const id of Object.keys(raw))d.raw[id]=quality.age(raw[id],now());
     for(const k of Object.keys(values))if(d[k]==null&&now()-values[k].time<values[k].ttl)d[k]=values[k].value;
     return d;

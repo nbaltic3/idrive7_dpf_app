@@ -44,7 +44,7 @@ const NAMES = {
 };
 const UNITS = { soot: 'g', sootSim: 'g', ash: 'g', distSince: 'km', avgInterval: 'km', fuelSince: 'l', dp: 'mbar', tDpf: '°C', tOxi: '°C', flowRes: 'hPa/(m3/h)', timeSince: 's' };
 const DEFAULT_THRESHOLD = 24;      // g, until the app has watched a regeneration start (setting "Regeneration starts at")
-const TRACE_S = 2, TRACE_N = 900;  // a trace point every 2 s, 30 min
+const TRACE_S = 2;
 const SPARK_N = 150;               // the history lines: the last 5 min
 
 mgu.run({
@@ -173,14 +173,11 @@ mgu.run({
         // Keep DDE state and its temperature override fresh. readKey gates
         // the additional active flags by the identified ECU family.
         function backgroundKeys(size) {
-            const keys = ['regenReq','tDpf','opMode','afterTreatment'];
+            const keys = ['regenReq','tDpf','opMode','afterTreatment','soot','dp','tOxi'];
             if (size) {
                 const choice = settings.get('widgetDpf');
-                keys.push(choice==='calc' ? 'sootSim' : 'soot');
-                if (size===2) keys.push('dp');
+                if(choice==='calc')keys.push('sootSim');
             }
-            // Capture measured mass at both ends even without a visible widget.
-            if (regen && (regen.endedAt || !G.isNum(regen.sootStart)) && !keys.includes('soot')) keys.push('soot');
             // A missing soot reply must not keep delaying the distance check.
             if (regen && regen.endedAt && fail.soot) keys.splice(keys.indexOf('soot'), 0, 'distSince');
             else if (size || (regen && regen.endedAt)) keys.push('distSince');
@@ -201,7 +198,11 @@ mgu.run({
                     if(active()){
                         if(!petrolReader)petrolReader=require('./petrol-data').create(link,mono,()=>settings.get('dualOpf')===true,()=>settings.get('rate')||2);
                         offline=0;
-                        const keys=page ? petrolView().keys() : ['regen'];
+                        const keys=page ? petrolView().keys() : ['regen','soot','load','dp','filterTemp'];
+                        if(!page){
+                            if(settings.get('showModel')!==false)keys.push('substrate');
+                            keys.push('before','inlet','lambda');
+                        }
                         if(size){
                             keys.push('regen','load','distance');
                             if(settings.get('widgetOpf')!=='load')keys.push('soot');
@@ -210,7 +211,7 @@ mgu.run({
                             if(settings.get('showModel')!==false)keys.push('substrate');
                             keys.push('before','inlet');
                         }
-                        const bank=!page && size ? petrolView().widgetBank() : null;
+                        const bank=!page ? petrolView().widgetBank() : null;
                         await petrolReader.poll(active,Array.from(new Set(keys)),bank);
                     }
                     return;
@@ -238,7 +239,7 @@ mgu.run({
                         for (const k of keys) {
                             if (!canRead() || requesting || full!==foreground || (size && homeSize()<size)) break;
                             await readKey(k);
-                            if (!full && k==='soot' && settings.get('widgetDpf')!=='mass' &&
+                            if (!full && k==='soot' && !keys.includes('sootSim') && settings.get('widgetDpf')!=='mass' &&
                                 fail.soot && homeSize() && link.stats.missed===misses && !requesting) await readKey('sootSim');
                             if (link.stats.missed > misses) break;
                         }
@@ -320,7 +321,7 @@ mgu.run({
             const now=mono();
             const out = minimal ? {demo:false} : { demo: false, history: histOdo, coolant: now - coolantAt < 15000 ? coolant : null };
             const fastMax = Math.max(15000, (settings.get('rate') || 2) * 5000);
-            (minimal ? ['tDpf','distSince','soot'] : ALL).forEach((k) => { out[k] = at[k] && now - at[k] < (FAST.indexOf(k) >= 0 ? fastMax : 120000) ? live[k] : null; });
+            (minimal ? ['tDpf','distSince','soot','dp','tOxi'] : ALL).forEach((k) => { out[k] = at[k] && now - at[k] < (FAST.indexOf(k) >= 0 ? fastMax : 120000) ? live[k] : null; });
             const fresh = Math.min(15000,Math.max(6000,(settings.get('rate')||2)*3000));
             for (const k of ['lock','regenReq','opMode','afterTreatment','variant']) {
                 if (!link.available || fail[k] || !at[k] || now-at[k] >= (k === 'variant' ? 90000 : fresh)) out[k] = null;
@@ -340,7 +341,7 @@ mgu.run({
         }
         const thresholdSource = () => (settings.get('sootMax') > 0 ? 'set' : (store.learned || []).length ? 'learned' : 'typical');
 
-        /* ---------- regenerations, trace (once a second) ---------- */
+        /* ---------- regenerations and five-minute chart samples ---------- */
         let regen = null, snap = data(), lastDist = null, lastTrace = 0;
         const running = () => !!regen && !regen.endedAt;
         const trace = [];                               // [mono, soot, tDpf, tOxi, dp, demo]
@@ -364,13 +365,13 @@ mgu.run({
         function tick() {
             if (!enabled()) return;
             const visible = foreground || homeVisible();
-            if (!visible && settings.get('demo')==='on') return;
+            if (!visible && settings.get('demo')==='on' && !ctx.dpfPreview) return;
             if(petrol()){
                 snap=data();
                 if(!link.available)petrolReader=null;
                 const sample=petrolReader&&link.available?petrolReader.snapshot(foreground):{};
-                if(!snap.demo && mono()-coolantAt<10000 && !G.isNum(sample.coolant))sample.coolant=coolant;
-                if(visible)petrolView().tick(sample,foreground);
+                if(visible && !snap.demo && mono()-coolantAt<10000 && !G.isNum(sample.coolant))sample.coolant=coolant;
+                petrolView().tick(sample);
                 if(!snap.demo){
                     try {
                         const status=require('./opf-status').state(sample);
@@ -381,8 +382,15 @@ mgu.run({
                 }
                 return;
             }
-            if (demo && visible) demoVals = demo.sample();
+            if (demo && (visible || ctx.dpfPreview)) demoVals = demo.sample();
             const d = snap = data(!visible);
+            // The four DPF charts are independent of regeneration status.
+            if (mono()-lastTrace >= TRACE_S*1000) {
+                lastTrace=mono();
+                const valid=d.demo||link.available;
+                trace.push([lastTrace,valid?d.soot:null,valid?d.tDpf:null,valid?d.tOxi:null,valid?d.dp:null,d.demo]);
+                while(trace.length>SPARK_N || lastTrace-trace[0][0]>=300000)trace.shift();
+            }
             if (!d.demo && (!link.available || (!d.active && (fail.regenReq || !G.isNum(d.regenReq))))) {
                 if (regen && mono() - (at.regenReq || 0) > 60000) regen = null;
                 cluster.update(null, false, stationary());
@@ -439,15 +447,14 @@ mgu.run({
             }
             const freshCluster = !d.demo && link.ready && link.available && (d.active || G.isNum(d.regenReq));
             try { cluster.update(d.regenReq, freshCluster, stationary(), d.stateTemp, d.active); } catch(e) { cluster.close(); log.warn('cluster notification: '+e); }
-            if (foreground && mono() - lastTrace >= TRACE_S * 1000) {
-                lastTrace = mono();
-                trace.push([lastTrace, d.soot, d.tDpf, d.tOxi, d.dp, d.demo]);
-                while (trace.length > TRACE_N) trace.shift();
-            }
         }
         // Only the PC emulator supplies this hook. Never forward demo controls to diagnostics.
-        let previewFailures=false;
+        let previewFailures=false, replayChanges=false;
+        const version=ctx.spec.version;
+        // A fresh installation has no previous version to describe.
+        if(settings.hadSettings===false && !ctx.dpfPreview && version)settings.set('_seenChanges',version);
         if (ctx.dpfPreview) ctx.dpfPreview((action, speed, options) => {
+            if(action==='changes'){replayChanges=true;return;}
             if(action==='centralTest')return central.test(options);
             if(action==='readingFailures'){previewFailures=options===true;return;}
             if(action==='petrol'){if(petrol())petrolView().controls(options);return;}
@@ -485,7 +492,7 @@ mgu.run({
             if(k==='engineProfile')audio.reset();
             session++;petrolReader=null;liveTraces.clear();liveGroup=0;
             if(petrolUI)petrolUI.reset();
-            regen=null;demo=null;demoVals=null;trace.length=0;
+            regen=null;demo=null;demoVals=null;trace.length=0;lastTrace=-Infinity;
             Object.keys(at).forEach(key=>delete at[key]);
             cluster.update(null,false,stationary());snap=data();schedule(0);
         });
@@ -525,7 +532,7 @@ mgu.run({
             return Math.max(0, (thr - d.soot) / (d.soot / d.distSince));
         }
         /** The last 5 minutes of trace column idx (this source: demo or car). */
-        const recent = (idx, conv) => trace.slice(-SPARK_N).filter((p) => p[5] === snap.demo).map((p) => (conv ? conv(p[idx]) : p[idx]));
+        const recent = (idx, conv) => trace.filter((p) => p[5] === snap.demo && mono()-p[0]<300000).map((p) => (conv ? conv(p[idx]) : p[idx]));
 
         /* ---------- pages ---------- */
         function drawOverview(cv, P, d) {
@@ -927,6 +934,7 @@ mgu.run({
             });
         }
         ctx.settingsRow({label:'Diagnostic readings',value:'UDS / OBD',open:diagnosticReadings});
+        ctx.settingsRow({label:'Release notes',value:'v'+version,open:()=>require('./update-notes').sheet(version)});
         function issuesButton(cv,P){
             if(!cv.own||!display||!display.openSheet)return;
             const x=cv.w-210,y=petrol()?465:419,w=170;
@@ -949,6 +957,7 @@ mgu.run({
         /* ---------- screen ---------- */
         let currentPage = 'Overview', model = 'DPF';
         const display = ctx.display;
+        if(display && display.hideButton)display.cockpit=require('./cockpit');
         const pageVisible = () => ctx.manualPreview || (display && display.pageVisible ? display.pageVisible() :
             ui.isVisible('MAIN') && !ui.isVisible('SETTINGS') && (!ui.hasFocus || ui.hasFocus('MAIN')));
         let animatedFlow = false;
@@ -965,6 +974,16 @@ mgu.run({
             if (!on) suspendModels();
         });
 
+        async function present(cv){
+            await ui.image('MAIN_GFX',cv);
+            if(!version || ctx.manualPreview || !display || !display.openSheet ||
+                !display.place || !display.place.full || !display.last || !pageVisible() ||
+                (!replayChanges && settings.get('_seenChanges')===version))return;
+            if(display.openSheet(require('./update-notes').sheet(version))){
+                replayChanges=false;
+                if(settings.get('_seenChanges')!==version)settings.set('_seenChanges',version);
+            }
+        }
         async function render() {
             if (!pageVisible()) { suspendModels(); return; }
             animatedFlow = false;
@@ -982,12 +1001,12 @@ mgu.run({
                 if(currentPage==='Overview')issuesButton(cv,P);
                 if(cv.chrome)G.frame(cv,P,tabs,page,[d.demo&&{text:'DEMO'}]);
                 else if(d.demo)ID7.pill(cv,P,width-40,9,'DEMO');
-                return ui.image('MAIN_GFX',cv);
+                return present(cv);
             }
             const liveTab = currentPage === 'Live data';
-            setEgrOpen(threeD && model === 'EGR' || liveTab && liveGroup === 1);
+            setEgrOpen(threeD || liveTab && liveGroup === 1);
             rawEgr=liveTab && liveGroup===1 && settings.get('raw');
-            setGlowOpen(threeD && model === 'Glow plugs' || liveTab && liveGroup === 2);
+            setGlowOpen(threeD || liveTab && liveGroup === 2);
             if (threeD) {
                 resetForce();
                 ['DPF', 'Glow plugs', 'EGR'].forEach((label,i) => {
@@ -1004,10 +1023,10 @@ mgu.run({
             // Centre the detailed artwork in the space to the right of the selector.
             const shift = (width-W)/2;
             if (threeD && shift && cv.place) cv.xf(cv.place.scale,cv.place.ox+shift*cv.place.scale,cv.place.oy);
-            if (threeD && glowOpen) {
+            if (threeD && model === 'Glow plugs') {
                 resetForce();
                 drawGlowPlugs(cv, P, glowValues(d), T, tU());
-            } else if (threeD && egrOpen) {
+            } else if (threeD && model === 'EGR') {
                 const values = egrValues(d);
                 animatedFlow = values.valve > 0;
                 egr.drawEgr(cv,P,values,T,tU(),mono()/1000);
@@ -1040,9 +1059,11 @@ mgu.run({
                 }
                 if (d.demo) ID7.pill(cv, P, xr, 9, 'DEMO');
             }
-            return ui.image('MAIN_GFX', cv);
+            return present(cv);
         }
         const go = (name) => {
+            if (name==='3D VIEW' && currentPage!==name && !petrol() && foreground &&
+                canRead() && !offline && !polling && !requesting) schedule(0);
             if (pages().includes(name)) currentPage = name;
             return render();
         };
@@ -1072,7 +1093,7 @@ mgu.run({
             if (animatedFlow) return petrol() ? 80 : 50;
             if (currentPage === 'Live data' || currentPage === 'History') return 500;
             if (currentPage === 'Overview' && running()) return 50;
-            if (ctx.dpfPreview || (glowOpen && snap.demo)) return 100;
+            if (ctx.dpfPreview || (currentPage==='3D VIEW' && model==='Glow plugs' && snap.demo)) return 100;
             if (!petrol() && (currentPage === '3D VIEW' || currentPage === 'Overview')) return 500;
             return 250;
         }

@@ -101,7 +101,11 @@ function create(settings,now){
     if(!due)return;
     last=now();
     if(!record)return;
-    trace.push({time:last,d:data});while(trace.length&&last-trace[0].time>300000)trace.shift();
+    // Keep only the four charts and their alternate sources, never raw replies.
+    const d={};
+    for(const k of ['soot','load','dp','filterTemp','substrate','before','inlet','lambda','outlet'])
+        if(Number.isFinite(data[k])&&!(k==='inlet'&&data.suspectInlet))d[k]=data[k];
+    trace.push({time:last,d});while(trace.length&&last-trace[0].time>=300000)trace.shift();
  }
  function rawGroup(){
     const titles=Object.keys(groups);
@@ -242,7 +246,7 @@ function create(settings,now){
         const pad=extra*.62;
         const choose=(a,b)=>Number.isFinite(d[a])||!Number.isFinite(d[b])?a:b;
         [choose('soot','load'),'dp',heatKey||'filterTemp',choose('lambda','outlet')].forEach((k,i)=>{
-            ID7.stat(cv,P,40+i%2*(480+pad/2),52+Math.floor(i/2)*230,420+pad/2,{label:names[k],value:convert(k,d[k]),unit:unit(k),decimals:k==='lambda'?3:1,caption:'History  -  last 5 min',history:trace.filter((_,j)=>j%2===0).map(p=>convert(k,p.d[k]))});
+            ID7.stat(cv,P,40+i%2*(480+pad/2),52+Math.floor(i/2)*230,420+pad/2,{label:names[k],value:convert(k,d[k]),unit:unit(k),decimals:k==='lambda'?3:1,caption:'History  -  last 5 min',history:trace.filter((p,j)=>j%2===0&&now()-p.time<300000).map(p=>convert(k,p.d[k]))});
         });
         const titles=['Overview',...Object.keys(groups)];if(d.cylinders&&d.cylinders.length)titles.push('Cylinders');if(group>=titles.length)group=0;const title=titles[group],x=1010+pad;
         button(translate(title)+'  >',x,43,W-x-32,()=>group=(group+1)%titles.length,true);

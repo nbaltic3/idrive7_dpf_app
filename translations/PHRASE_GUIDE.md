@@ -96,6 +96,13 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Not available on this vehicle` | Shared label or kit vocabulary; no dedicated menu item |
 | `Notification display mode` | Settings → Instrument cluster notification settings → Notification display mode |
 | `Notification duration` | Settings → Instrument cluster notification settings → Notification duration |
+| `What's new` | Release notes |
+| `Five-minute charts` | Release notes |
+| `DPF and OPF charts now update in the background.` | Release notes |
+| `Diesel 3D View` | Release notes |
+| `DPF, glow plugs and EGR update together.` | Release notes |
+| `Release notes` | Release notes |
+| `Reopen this screen from Settings after any update.` | Release notes |
 | `Notification type` | Settings / Instrument cluster / Notification type |
 | `Default` | Settings / Instrument cluster / Notification type |
 | `Always visible` | Settings / Instrument cluster / Notification type |
@@ -259,7 +266,7 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Various settings` | Settings |
 | `Units` | Settings |
 | `Theme - GPU` | Settings |
-| `Engine profile` | Settings → Various settings → Engine profile |
+| `Engine profile` | Settings → General → Engine profile |
 | `Petrol` | Settings |
 | `Diesel` | Settings |
 | `Ignition layout` | Settings → Various settings → Ignition layout |
@@ -436,3 +443,15 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Control unit` | Overview / Settings → Diagnostic readings |
 | `Unavailable` | Overview / Settings → Diagnostic readings |
 | `Invalid reply` | Overview / Settings → Diagnostic readings |
+| `General` | Settings |
+| `Notifications` | Settings |
+| `Theme and graphics` | Settings |
+| `Monitoring` | Settings |
+| `Information` | Settings |
+| `Red / Orange / Blue` | Settings |
+| `New Settings layout` | Settings |
+| `Choose Diesel or Petrol in General, below Language.` | Settings |
+| `Bottom navigation` | Settings |
+| `The top bar stays free for iDrive.` | Settings |
+| `Performance optimizations` | Settings |
+| `Background charts and diesel 3D View.` | Settings |

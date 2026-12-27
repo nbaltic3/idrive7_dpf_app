@@ -120,6 +120,7 @@ function listSheet(settings, title, opts) {
     // opens their own list ({ group, items })
     const offered = () => (settings.shown ? settings.schema.filter((s) => settings.shown(s)) : settings.schema.filter((s) => !s.hidden));
     const entries = (group) => {
+        if(opts && opts.entries)return opts.entries(offered(),extra());
         const out = [];
         offered().forEach((s) => {
             if (group) { if (s.group === group) out.push(s); return; }

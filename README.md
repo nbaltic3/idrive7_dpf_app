@@ -56,25 +56,26 @@ Requests regeneration while driving on supported diesel engines. The engine cont
 
 - You need a rooted iDrive unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) installed.
 - Add `sas46/idrive7_dpf_app` as a repository in MGU Store, then install **DPF/OPF Monitor**.
-- Open **Settings → Language** to choose English (default), Italiano or 简体中文. Change distance and temperature units under **Settings → Units**.
+- Open **Settings → General → Language** to choose English (default), Italiano or 简体中文. Change distance and temperature units under **Settings → General**.
 
 ## Monitoring
 
 - **Overview** shows soot mass, filter temperature, differential pressure and regeneration status. Tap **Issues?** to [report missing readings](#reporting-missing-readings).
-- **Live Data** shows five-minute charts. Enable **Various settings → Live data: show raw replies** to inspect UDS and OBD responses.
+- **Live Data** shows five-minute charts. Enable **Diagnostic readings → Live data: show raw replies** to inspect UDS and OBD responses.
 - **History** records monitored diesel cycles. Final soot mass appears only when a fresh reading is available.
-- **Background monitoring** keeps regeneration alerts and Home widgets updated while the app is off screen. Disable it to pause polling when you leave the app.
+- **Background monitoring** keeps the four five-minute charts in **Live Data → DPF** or **Live Data → Overview** (petrol) updated alongside alerts and visible widgets. Disable it to pause polling when you leave the app.
+- **What's new** appears once when you first open the updated app in full screen. Select **X** or press the controller to close it. Reopen it from **Settings → Information → Release notes**.
 - **Demo data** lets you explore the app with simulated readings. Choose **Always** for Demo or **Never** for vehicle data. Missing live values appear as `--`.
 
 ### Diesel · DPF
 
-- **3D VIEW** shows the DPF, glow plugs and EGR cooler. Available readings depend on the engine controller.
+- **3D VIEW** shows the DPF, glow plugs and EGR cooler. All three sets of readings update while 3D VIEW is open. Only the selected model is drawn. Available readings depend on the engine controller.
 - **Glow plug layout** supports Auto, B37, B47 and B57. Individual cylinder readings depend on the controller.
 - **EGR** uses pre-DPF temperature as a hot-side reference. The coolant value comes from the engine coolant sensor.
 
 ### Petrol · OPF preview
 
-- Select **Settings → Various settings → Engine profile → Petrol** if automatic detection misses your engine.
+- Select **Settings → General → Engine profile → Petrol** if automatic detection misses your engine.
 - **3D VIEW** includes OPF, VANOS and Ignition. Choose **Ignition layout** to match your engine. **Ignition Animation** defaults to OFF because it can affect performance.
 - **Live Data** groups OPF, combustion, VANOS, air/turbo and ignition readings. Tap the group heading to switch tables.
 - Enable **Two OPFs installed** only after confirming that your car has two physical filters. Total OPF mass includes ash. Load percentage appears only when the controller reports it.
@@ -84,7 +85,7 @@ Requests regeneration while driving on supported diesel engines. The engine cont
 
 - Add **DPF/OPF Monitor** when editing a Home page. Tap the widget to open the app.
 - **Compact** shows soot or load, temperature, regeneration status and distance since regeneration. **Large** adds the filter cutaway and differential pressure.
-- Under **Various settings**, select the DPF or OPF reading and adjust the large widget size. **Large widget: BMW text** defaults to ON.
+- Under **Monitoring**, select the DPF or OPF reading and adjust the large widget size. **Large widget: BMW text** defaults to ON.
 - Home widgets are available on iDrive 7 only.
 
 ## Regeneration notifications
@@ -93,7 +94,7 @@ Choose which stages to receive — **requested**, **in progress** and **complete
 
 ### KOMBI notification type on iDrive 7
 
-Open **Settings → Instrument cluster notification settings**.
+Open **Settings → Notifications**.
 
 - **Cluster Render** must be installed for instrument cluster alerts. Install it through MGU Store if prompted, then select **Check again**. Once it shows **Ready**, enable notifications and run **Show test notification**.
 - **Notification type → Default** shows a small alert on the map. With Assisted Driving View or no active map, supported clusters automatically show a timed large card.
@@ -104,8 +105,8 @@ Open **Settings → Instrument cluster notification settings**.
 
 ### Sound and iDrive screen
 
-- **Instrument cluster notification settings → Audio Notification Settings** controls the BMW gong. Sound defaults to ON and works independently of Cluster Render.
-- **Settings → iDrive screen notifications** controls experimental iDrive 7 alerts. Automatic screen alerts default to OFF.
+- **Notifications → Audio Notification Settings** controls the BMW gong. Sound defaults to ON and works independently of Cluster Render.
+- **Settings → Notifications → iDrive screen notifications** controls experimental iDrive 7 alerts. Automatic screen alerts default to OFF.
 - **Notification Center** is the default mode. It requests a BMW banner and a list entry. **Native Popup** shows a dialog for 3, 5 or 10 seconds.
 - **Alerts may appear while reversing.** The GitHub package omits the gearbox signal for compatibility.
 
@@ -131,7 +132,7 @@ The report covers readings attempted so far. It includes controller details, fai
 
 **Diesel only. Incorrect use may damage the DPF or engine. Do not interact with the display while driving.** This feature has only been tested with simulated responses.
 
-- Monitoring is read-only by default. **Settings → Various settings → Enable regeneration page** adds the Regeneration tab.
+- Monitoring is read-only by default. **Settings → General → Enable regeneration page** adds the Regeneration tab.
 - On a vehicle, **REQUEST REGEN → ARE YOU SURE?** authorizes one diagnostic write. Confirmation expires after 10 seconds or when you leave the page. Demo only simulates the request.
 - The write sets the stored fuel consumption since regeneration to **200 L** and may affect fuel data. The DDE decides whether and when to regenerate. Stationary regeneration is unavailable.
 - Acceptance confirms the write only. A timeout leaves the outcome unknown. The app never retries automatically and blocks further attempts for ten minutes.

@@ -41,8 +41,14 @@ async function run() {
     hu.start();
     await delay(120);
     assert.deepStrictEqual([canvases,frames],[0,0]);
+    assert(!d.sheet && !hu.settings.get('_seenChanges'));
     await ui.open('MAIN');
     await delay(380);
+    assert(d.sheet && d.sheet.title==="What's new",JSON.stringify(errors));
+    assert.equal(d.sheetTargets[0].act(),'close');
+    assert.equal(d.sheet.press(),'close');
+    assert.equal(hu.settings.get('_seenChanges'),hu.ctx.spec.version);
+    d.closeSheet();await delay(240);assert(!d.sheet);
     assert(canvases > 0 && canvases < 5);
     assert.deepStrictEqual(errors,[]);
     function only(name) {
@@ -86,9 +92,40 @@ async function run() {
     await idle(330);
     ui.hasFocus = () => true; d._pageChanged();
     await delay(120); only('drawEgr');
-    d._openTab(d._tabList().settings);
+    const button=d.tabs[d._tabList().settings];
+    for(const phase of [1,3])d._touch(phase,button.x+button.w/2,button.y+button.h/2);
     await delay(340);
     assert(d.sheet);
+    assert(d.bottomTabs() && d.place.y>=76);
+    assert(d.tabs.every(q=>q.y>=500));
+    for(let i=0;i<6;i++){
+        d.sheet.select(i);d._paintSheet();
+        assert(d.sheet.rows().length>0);
+        assert.deepStrictEqual(errors,[]);
+    }
+    d.sheet.select(3);
+    assert(!d.sheet.rows().some(row=>row.label==='Engine profile'));
+    d.sheet.select(0);
+    assert.deepStrictEqual(d.sheet.rows().slice(0,2).map(row=>row.label),['Language','Engine profile']);
+    d.sheet.press();d.sheet.move(1);d.sheet.press();
+    assert.deepStrictEqual(d.sheet.rows().map(row=>row.label),['Diesel','Petrol']);
+    d.sheet.back();d.sheet.back();
+    d.sheet.move(1);d.sheet.press();d.sheet.move(10);d._paintSheet();
+    assert(d.sheet.focus>=5);
+    d.sheet.back();d.sheet.move(1);d._paintSheet();
+    assert.equal(d.sheet.rows()[0].label,'Highlight colour');
+    for(const [i,c] of ['red','orange','blue','red'].entries()){
+        d.sheetTargets[6+i%3].act();d._paintSheet();
+        assert.equal(hu.settings.get('accent'),c);
+    }
+    d.sheet.select(5);d.sheet.tilt('E');
+    const rows=d.sheet.rows();
+    assert.deepStrictEqual(rows.slice(-2).map(r=>r.label),['Release notes','QR log']);
+    d.sheet.focus=rows.length-2;
+    d.sheet.press();d._paintSheet();
+    assert.equal(d.sheet.child.title,"What's new");
+    await d.sheetTargets[0].act();d._paintSheet();
+    assert(!d.sheet.child && d.sheet.focus===rows.length-2);
     only(null);
     hu.settings.set(field.key,false);
     assert(!d._tabList().tabs.includes('3D VIEW'));
@@ -112,7 +149,9 @@ async function run() {
     assert(!d.keepTimer && !d.last, 'hidden renderer retained its watchdog or frame');
     assert.deepStrictEqual(errors,[]);
     hu.settings.set(field.key,false);
-    assert.strictEqual(headUnit(stage,opts).settings.get(field.key),false);
+    const saved=headUnit(stage,opts).settings;
+    assert.strictEqual(saved.get(field.key),false);
+    assert.equal(saved.get('_seenChanges'),hu.ctx.spec.version);
     console.log('Visibility, model isolation, idle GPU and saved 3D VIEW preference: OK');
 }
 run().then(()=>process.exit(0),e=>{console.error(e,errors);process.exit(1);});
