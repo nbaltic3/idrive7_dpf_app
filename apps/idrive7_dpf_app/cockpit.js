@@ -1,10 +1,11 @@
 'use strict';
+const {colour}=require('./drive-theme');
 const {listSheet}=require('./kit/sheet');
 const {t}=require('./kit/i18n');
 const {withAlpha}=require('./kit/canvas');
 const {colours,glow,button}=require('./id7');
 function theme(p,settings){
-    const accent=colours[settings.get('accent')]||colours.red;
+    const accent=colours[colour(settings)]||colours.red;
     return Object.assign({},p,{accent,sel:accent,button});
 }
 const white='#ffffff',dim='#acbed2';
@@ -41,7 +42,7 @@ function icon(r,name,x,y,c,k){
     }
 }
 function navigation(r,settings,tb,x,y,w,h){
-    const accent=colours[settings.get('accent')]||colours.red;
+    const accent=colours[colour(settings)]||colours.red;
     const badges=tb.badges.filter(Boolean),reserve=badges.length?badges.some(b=>b.text!=='DEMO')?250:128:0;
     const tw=(w-reserve)/Math.max(1,tb.tabs.length);
     r.fillRect(x,y,w,h,'#0b1016');
@@ -132,7 +133,9 @@ function section(s){
 }
 function panel(settings,options){
     let category=0,left=true,start=0,drag=0,items=[];
-    const order=['clusterEnabled','Notification type','iDrive screen notifications','Audio Notification Settings','clusterDuration'];
+    const clusterLabel='Cluster Notifications';
+    const order=['clusterEnabled','Cluster Render','Notification type','clusterMode','clusterDuration',
+        'clusterRequested','clusterRunning','clusterCompleted','activeOPF','clusterTest','Position (Always visible option)'];
     function entries(all,extra){
         items=all.filter(s=>section(s)===category).map(s=>s.key==='backgroundMonitor'?Object.assign({},s,{label:'Background monitoring'}):s);
         extra.forEach(e=>{
@@ -140,14 +143,21 @@ function panel(settings,options){
             if(index===category)items.push({extra:e});
         });
         if(category===1){
-            // Keep the remaining controls in schema order, including dynamically added rows.
-            const pinned=[],rest=[];
-            for(const item of items){
-                const i=order.indexOf(item.key||item.extra.label);
-                if(i<0)rest.push(item);
-                else pinned[i]=item;
+            const key=item=>item.key||item.extra.label;
+            if(sh.clusterMenu){
+                items=items.filter(item=>order.includes(key(item))).sort((a,b)=>order.indexOf(key(a))-order.indexOf(key(b)));
+            }else{
+                items=items.filter(item=>!order.includes(key(item)));
+                items.unshift({extra:{label:clusterLabel,value:()=>settings.get('clusterEnabled')?'ON':'OFF',open(){
+                    sh.clusterMenu=true;sh.focus=start=drag=0;
+                }}});
             }
-            items=pinned.filter(Boolean).concat(rest);
+        }
+        if(category===2){
+            const keys=['accent','followDrive','accentComfort','accentSport','accentEco','accentEDrive'];
+            const priority=s=>keys.includes(s.key)?keys.indexOf(s.key):keys.length;
+            items=items.filter(s=>s.key!=='accentEDrive'||settings.previewDrive||settings.get('_hasEDrive'))
+                .sort((a,b)=>priority(a)-priority(b));
         }
         return items;
     }
@@ -159,7 +169,7 @@ function panel(settings,options){
         start=Math.max(0,Math.min(pos(),Math.max(start,pos()-4)));
     }
     sh.select=i=>{
-        category=clamp(i,6);sh.focus=start=drag=0;sh.open=null;left=true;
+        category=clamp(i,6);sh.focus=start=drag=0;sh.open=null;sh.clusterMenu=false;left=true;
     };
     sh.tilt=key=>{
         if(key!=='E'||!left)return false;
@@ -181,6 +191,7 @@ function panel(settings,options){
     sh.back=()=>{
         if(sh.child)return original.back.call(sh);
         if(sh.open){sh.open=null;reveal();return null;}
+        if(sh.clusterMenu){sh.clusterMenu=false;sh.focus=start=drag=0;return null;}
         if(!left){left=true;return null;}
         return 'close';
     };
@@ -193,7 +204,7 @@ function panel(settings,options){
     };
     sh.release=()=>{drag=0;if(sh.child)return original.release.call(sh);};
     sh.draw=(r,p)=>{
-        const accent=colours[settings.get('accent')]||colours.red;
+        const accent=colours[colour(settings)]||colours.red;
         if(sh.child)return original.draw.call(sh,r,Object.assign({},p,{accent,sel:accent}));
         r.clear('#04070a');
         const targets=[],x=470,w=r.w-x-32,end=x+w,petrol=settings.get('engineProfile')==='petrol';
@@ -213,10 +224,10 @@ function panel(settings,options){
         r.roundRect(x,45,w,150,8,'#111922');
         r.fillRect(x+30,69,56,4,accent);
         const info=['DPF/OPF Monitor','KOMBI / iDrive / Audio','Red / Orange / Blue',petrol?'OPF':'DPF','UDS / OBD','DPF/OPF Monitor'];
-        label(r,sh.open?sh.open.label:categories[category],x+30,121,36,white,w-580,'left',true);
+        label(r,sh.open?sh.open.label:sh.clusterMenu?clusterLabel:categories[category],x+30,121,36,white,w-580,'left',true);
         const backX=x+30;
         button(r,{accent},backX,141,166,46,'Back',false,{size:22});
-        label(r,info[category],backX+186,172,22,dim,w-780);
+        label(r,category===2 && settings.get('followDrive') ? (settings.driveFamily||'Highlight colour') : info[category],backX+186,172,22,dim,w-780);
         artwork(r,category,end-286,120,accent,petrol,options.version);
         const rows=sh.rows();
         sh.focus=sh.open?sh.focus:clamp(sh.focus,rows.length);
@@ -227,13 +238,14 @@ function panel(settings,options){
             r.fillRect(x,y,w,59,on?withAlpha(accent,.34):j%2?'#090e14':'#10161d');
             if(on)r.fillRect(x,y,5,59,accent);
             let room=w-160;
-            if(!sh.open&&items[i].key==='accent'){
+            const key=!sh.open&&items[i].key;
+            if(key && key.startsWith('accent')){
                 room=w-300;
                 Object.keys(colours).forEach((k,n)=>{
                     const a=z-237+n*80;
                     r.roundRect(a+9,y+13,62,34,6,colours[k]);
-                    if(settings.get('accent')===k)r.strokeRoundRect(a+5,y+9,70,42,8,2,white);
-                    targets.push({x:a,y,w:80,h:60,act(){sh.focus=i;left=false;sh.controller=false;settings.set('accent',k);}});
+                    if(settings.get(key)===k)r.strokeRoundRect(a+5,y+9,70,42,8,2,white);
+                    targets.push({x:a,y,w:80,h:60,act(){sh.focus=i;left=false;sh.controller=false;settings.set(key,k);}});
                 });
             }else if(row.kind==='toggle'){
                 r.roundRect(z-72,y+13,72,34,17,row.on?accent:'#414954');
@@ -254,7 +266,7 @@ function panel(settings,options){
             }});
         });
         if(rows.length>5)r.roundRect(end+9,203+start*305/rows.length,6,1525/rows.length,3,dim);
-        targets.push({x:backX-8,y:135,w:182,h:58,act:()=>sh.open?sh.back():'close'});
+        targets.push({x:backX-8,y:135,w:182,h:58,act:()=>sh.open||sh.clusterMenu?sh.back():'close'});
         return targets;
     };
     return sh;

@@ -300,7 +300,7 @@ class Display {
         const s=this.sheet;
         if(!s || !this.sheetStates.length)return 0;
         const current=s.child||s;
-        return Math.min(this.sheetStates.length,1+(s.child||s.open?1:0)+(current.nested&&current.nested()?1:0));
+        return Math.min(this.sheetStates.length,1+(s.clusterMenu?1:0)+(s.child||s.open?1:0)+(current.nested&&current.nested()?1:0));
     }
     _routeSheet() {
         if(this.returning || !this.sheetStates.length || this.routing)return;

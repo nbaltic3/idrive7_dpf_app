@@ -79,7 +79,7 @@ function query(version, done, connect, timeout) {
     } catch (_) { disconnected(); }
 }
 
-function installRow(check = probe, store = query) {
+function installRow(check = probe, store = query, overlay) {
     let status = 'Checking availability', offer, busy = false, last = 0;
     function finish(result, available) {
         status = result;
@@ -115,7 +115,10 @@ function installRow(check = probe, store = query) {
             return cardSheet({
                 title: 'Cluster Render',
                 heading: () => armed ? 'Install Cluster Render via MGU Store?' : 'Cluster Render',
-                subtitle: 'Required only for KOMBI notifications.',
+                subtitle: () => {
+                    const t=require('./kit/i18n').t;
+                    return t('Required only for KOMBI notifications.')+(overlay?'   ·   '+t('Overlay')+' — '+t(overlay()):'');
+                },
                 rows: () => [['KOMBI', status], offer && ['MGU Store', 'v' + offer]],
                 note: () => armed || offer ? SOURCE :
                     status === 'Ready' ? 'Use the test notification to verify the display.' :

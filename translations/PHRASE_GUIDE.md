@@ -45,7 +45,12 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `Distance since regeneration` | Live data → Raw replies |
 | `Duration` | History, KOMBI / Cluster Render status |
 | `EDRIVE` | Shared label or kit vocabulary; no dedicated menu item |
-| `Enable cluster notifications (requires Cluster Render)` | Settings → Instrument cluster notification settings → Enable cluster notifications (requires Cluster Render) |
+| `Cluster Notifications` | Settings → Notifications |
+| `Colour by driving mode` | Settings → Theme and graphics |
+| `Comfort` | Settings → Theme and graphics |
+| `Sport` | Settings → Theme and graphics |
+| `Eco` | Settings → Theme and graphics |
+| `eDrive` | Settings → Theme and graphics |
 | `Enable regeneration page` | Settings → Various settings → Enable regeneration page |
 | `Ended, checking...` | History |
 | `Engine coolant` | Regeneration |

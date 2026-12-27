@@ -70,6 +70,8 @@ mgu.run({
         const cfg = Object.assign({ ecu: 18, history: [] }, (ctx.spec.config && ctx.spec.config.dpf) || {});
         const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };   // steady clock (the wall clock jumps at start-up)
         const t0 = mono();
+        const driveTheme=require('./drive-theme');
+        const previewDrive=driveTheme.attach(ctx);
         const cluster = new Notifications(settings, log, mono);
         const central = require('./central-notification').create(ctx);
         const audio = require('./audio-notification').create(settings,ctx.signals,log,mono,central.event);
@@ -454,6 +456,7 @@ mgu.run({
         // A fresh installation has no previous version to describe.
         if(settings.hadSettings===false && !ctx.dpfPreview && version)settings.set('_seenChanges',version);
         if (ctx.dpfPreview) ctx.dpfPreview((action, speed, options) => {
+            if(action==='driveMode')return previewDrive(options);
             if(action==='changes'){replayChanges=true;return;}
             if(action==='centralTest')return central.test(options);
             if(action==='readingFailures'){previewFailures=options===true;return;}
@@ -918,7 +921,7 @@ mgu.run({
         ui.onVisible(refreshForeground);
         if (ui.onFocus) ui.onFocus(refreshForeground);
         refreshForeground();
-        const installer = require('./cluster-install').installRow();
+        const installer = require('./cluster-install').installRow(undefined,undefined,()=>cluster.status());
         ctx.settingsRow(require('./cluster-adv').typeRow(installer.group,settings,cluster));
         ctx.settingsRow({...installer,first:true});
         ctx.settingsRow(central.row);
@@ -943,7 +946,6 @@ mgu.run({
         ctx.settingsRow(audio.row(installer.group));
         ctx.settingsRow(require('./cluster-adv').row(installer.group,settings,cluster));
         settings.onChange((key,on)=>{if(key==='clusterEnabled'){if(!on)cluster.close();else if(settings.get('clusterTest'))cluster.test(true);}});
-        ctx.settingsRow({group:installer.group,first:true,label:'Cluster Render status',value:()=>cluster.status()});
         function pages() {
             const tabs = PAGES.slice();
             if (!petrol() && settings.get('experimentalRegen')) tabs.push('Regeneration');
@@ -983,7 +985,7 @@ mgu.run({
         async function render() {
             if (!pageVisible()) { suspendModels(); return; }
             animatedFlow = false;
-            const P = ID7.palette(settings.get('accent')), d = snap;
+            const P = ID7.palette(driveTheme.colour(settings)), d = snap;
             const width = display && display.pageWidth ? display.pageWidth() : W;
             const cv = ctx.canvas(width,H).clear(P.bg);
             const tabs = pages();

@@ -464,6 +464,109 @@
       "group": "Theme - GPU"
     },
     {
+      "key": "followDrive",
+      "type": "bool",
+      "label": "Colour by driving mode",
+      "group": "Theme - GPU",
+      "default": false
+    },
+    {
+      "key": "accentComfort",
+      "label": "Comfort",
+      "type": "choice",
+      "default": "orange",
+      "options": [
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "orange",
+          "Orange"
+        ]
+      ],
+      "group": "Theme - GPU",
+      "when": {
+        "followDrive": true
+      }
+    },
+    {
+      "key": "accentSport",
+      "label": "Sport",
+      "type": "choice",
+      "default": "red",
+      "options": [
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "orange",
+          "Orange"
+        ]
+      ],
+      "group": "Theme - GPU",
+      "when": {
+        "followDrive": true
+      }
+    },
+    {
+      "key": "accentEco",
+      "label": "Eco",
+      "type": "choice",
+      "default": "blue",
+      "options": [
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "orange",
+          "Orange"
+        ]
+      ],
+      "group": "Theme - GPU",
+      "when": {
+        "followDrive": true
+      }
+    },
+    {
+      "key": "accentEDrive",
+      "label": "eDrive",
+      "type": "choice",
+      "default": "blue",
+      "options": [
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "orange",
+          "Orange"
+        ]
+      ],
+      "group": "Theme - GPU",
+      "when": {
+        "followDrive": true
+      }
+    },
+    {
       "key": "layout",
       "label": "Screen layout",
       "type": "choice",
@@ -499,7 +602,7 @@
     },
     {
       "key": "clusterEnabled",
-      "label": "Enable cluster notifications (requires Cluster Render)",
+      "label": "Cluster Notifications",
       "group": "Instrument cluster notification settings",
       "type": "bool",
       "default": true
@@ -807,6 +910,10 @@
     }
   },
   "signals": {
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "_optional": "Colour by driving mode",
+      "statusFESVehicleDynamicSwitchHMI": "rs"
+    },
     "de.bmw.infotainment.gp.gongplayer.IGPCommand": {
       "_optional": "BMW regeneration gong",
       "_instances": "1",

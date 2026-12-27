@@ -16,7 +16,7 @@ const charts=[];
 const sandbox={require(n){
     if(n==='./id7')return {palette:()=>({}),button(){},row(){},stat(...args){charts.push(args[5].history);}};
     if(n==='./illustration')return {drawDpf(){}};
-    if(n==='./egr'||n==='./glow-data')return require(path.join(dir,n));
+    if(n==='./drive-theme'||n==='./egr'||n==='./glow-data')return require(path.join(dir,n));
     if(n==='./central-notification'||n==='./audio-notification'||n==='./cluster-adv'||n==='./home-widget')return require(path.join(dir,n));if(n==='./cluster-install')return {installRow:()=>({})};if(n==='./driving-request')return {createRequest:()=>({})};if(n==='./kit/i18n')return require(path.join(dir,'kit/i18n'));if(n==='./kit/mgu')return {run:x=>impl=x};if(n==='./kit/readonly-diag')return {ReadOnlyDiag:Link};if(n==='./kit/dids')return {DidReader:Reader};if(n==='./engine-profile')return require(path.join(dir,'engine-profile'));if(n==='./regeneration-status')return require(path.join(dir,'regeneration-status'));if(n==='./cluster_notifications')return {Notifications};if(n==='fs')return {readFileSync(){throw Error('empty');},writeFileSync(){}};if(n==='path')return path;if(n==='./kit/gauges')return {isNum:Number.isFinite,fmt:String};return {};},process:{hrtime:()=>[Math.floor(now/1000),now%1000*1e6],on(){}},setTimeout(f,ms){const t={f,ms};queue.push(t);return t;},clearTimeout(t){queue=queue.filter(x=>x!==t);},setInterval(f){ticks.push(f);},console};
 vm.runInNewContext(fs.readFileSync(path.join(dir,'app.js'),'utf8'),sandbox);
 let homeDraw, size=1, onVisible, onRead, variant=1;

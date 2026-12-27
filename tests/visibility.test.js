@@ -148,14 +148,53 @@ async function run() {
     d.sheet.press();d.sheet.move(1);d.sheet.press();
     assert.deepStrictEqual(d.sheet.rows().map(row=>row.label),['Diesel','Petrol']);
     d.sheet.back();d.sheet.back();
-    d.sheet.move(1);d.sheet.press();d.sheet.move(10);d._paintSheet();
-    assert(d.sheet.focus>=5);
+    d.sheet.move(1);d.sheet.press();
+    const labels=()=>d.sheet.rows().map(r=>r.label);
+    assert.deepStrictEqual(labels(),['Cluster Notifications','iDrive screen notifications','Audio Notification Settings']);
+    d.sheet.press();d._paintSheet();await delay(145);
+    assert.deepStrictEqual(labels().slice(1,8),['Cluster Render','Notification type','Notification display mode',
+        'Notification duration','Regeneration requested','Regeneration in progress','Regeneration completed']);
+    const enabled=hu.settings.get('clusterEnabled');
+    d.sheet.press();assert.strictEqual(hu.settings.get('clusterEnabled'),!enabled);d.sheet.press();
+    d.sheet.move(2);d.sheet.press();d._paintSheet();await delay(145);
+    assert.deepStrictEqual(stack(),['MAIN','PANEL','DETAIL','REPORT_QR']);
+    await hardwareBack();
+    assert(d.sheet.clusterMenu&&!d.sheet.child);
+    d.sheet.move(2);d.sheet.press();d._paintSheet();await delay(145);
+    await hardwareBack();assert(d.sheet.clusterMenu&&!d.sheet.open);
+    d.sheet.move(10);d._paintSheet();assert(d.sheet.focus>=8);
+    await hardwareBack();assert.equal(labels()[0],'Cluster Notifications');
+    assert.equal(d.sheet.rows()[0].value,enabled?'ON':'OFF');
     d.sheet.back();d.sheet.move(1);d._paintSheet();
     assert.equal(d.sheet.rows()[0].label,'Highlight colour');
     for(const [i,c] of ['red','orange','blue','red'].entries()){
         d.sheetTargets[6+i%3].act();d._paintSheet();
         assert.equal(hu.settings.get('accent'),c);
     }
+    const drive=require(path.join(app,'drive-theme'));
+    let receive,drop;
+    const prefs={followDrive:true,accent:'orange',accentEDrive:'blue',accentSport:'red'};
+    const car={get:k=>prefs[k],set:(k,v)=>{prefs[k]=v;}};
+    drive.attach({settings:car,signals:{watch:async(iface,instance,fields,log,opts)=>{
+        assert.equal(iface,'de.bmw.infotainment.drivingexcitement.FES');
+        assert.equal(instance,'1');
+        receive=fields.statusFESVehicleDynamicSwitchHMI;
+        drop=opts.onUnavailable;
+    }}});
+    receive({actualValueModeDrivingExperience:2});
+    assert.equal(drive.colour(car),'red');assert(!prefs._hasEDrive);
+    receive({actualValueModeDrivingExperience:'PHEV_ELECTRIC_INDIVIDUAL'});
+    assert.equal(drive.colour(car),'blue');assert(prefs._hasEDrive);
+    drop();assert.equal(drive.colour(car),'orange');
+    const simulate=drive.attach({settings:hu.settings,dpfPreview:true});
+    simulate('COMFORT_PLUS');assert.equal(drive.colour(hu.settings),'red');
+    hu.settings.set('followDrive',true);
+    assert.deepStrictEqual(labels().slice(2,6),['Comfort','Sport','Eco','eDrive']);
+    for(const [sample,expected] of [['COMFORT_PLUS','orange'],[4,'orange'],['SPORT_EXPERT','red'],[23,'red'],
+        ['ECO_PRO_PLUS','blue'],[7,'blue'],['PHEV_ELECTRIC_STANDARD','blue'],[21,'blue'],['ADAPTIVE','red'],[null,'red']]){
+        simulate(sample);assert.equal(drive.colour(hu.settings),expected);
+    }
+    hu.settings.set('followDrive',false);
     d.sheet.select(5);d.sheet.tilt('E');
     const rows=d.sheet.rows();
     assert.deepStrictEqual(rows.slice(-2).map(r=>r.label),['Release notes','QR log']);
