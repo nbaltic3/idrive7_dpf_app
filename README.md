@@ -25,7 +25,7 @@ Track soot mass, exhaust temperatures, differential pressure and regeneration on
 
 ## Screenshots
 
-The animations show the red theme in the iDrive 7 emulator.
+The animations show the graphite interface with red highlights in the iDrive 7 emulator.
 
 ### Diesel · DPF, glow plugs and EGR
 
@@ -60,6 +60,12 @@ On diesel, choose **DPF**, **EGR** or **Glow plugs** above the readings. Disable
 Requests regeneration while driving on supported diesel engines. The engine controller decides when to start. [Read the warning before use](#experimental-driving-regeneration-request).
 
 ![Experimental regeneration page with simulated data](screenshots/regeneration-demo.png)
+
+### Settings
+
+Choose an engine profile, configure notifications, select a highlight colour and adjust background monitoring.
+
+![iDrive 7 settings tour showing General, Notifications, Cluster Notifications, Theme and graphics, Monitoring, Diagnostic readings and Information](screenshots/settings.gif)
 
 ## Installation
 
