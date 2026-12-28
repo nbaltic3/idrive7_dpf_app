@@ -19,17 +19,25 @@ function glow(r,x,y,w,h,c){
     for(let i=0;i<32;i++)r.fillRect(x+i*w/32,y,w/32,h,withAlpha(c,.58-i*.016));
 }
 
+// Native vertical gradient shared by inactive ID7 controls and navigation.
+const graphiteStops = [[0,'#191a1c'],[1,'#292a2c']];
+const alternateStops = [[0,'#141517'],[1,'#202123']];
+function graphite(r,x,y,w,h,alternate){
+    r.gradientRect(x,y,w,h,alternate?alternateStops:graphiteStops);
+}
+
 // Shared by page controls and the full-screen settings sheets. Hit areas are
 // owned by the caller so changing the appearance never changes an action.
 function button(r,p,x,y,w,h,label,on,options){
     const o=options||{},disabled=o.disabled,accent=o.color||p.accent;
     const cy=y+h/2;
-    r.fillRect(x,y,w,h,disabled?'#111419':'#10161d');
+    if(p.graphite && !on && !disabled)graphite(r,x,y,w,h);
+    else r.fillRect(x,y,w,h,disabled?(p.graphite?'#131313':'#111419'):'#10161d');
     if(on&&!disabled){
         glow(r,x,y,w,h,accent);
         r.fillRect(x,y,5,h,accent);
     }else if(!disabled){
-        r.fillRect(x,y+h-2,w,2,'#303b49');
+        r.fillRect(x,y+h-2,w,2,p.graphite?'#48494b':'#303b49');
         if(o.action)r.fillRect(x,y,4,h,accent);
     }
     if(!label)return;
@@ -37,7 +45,7 @@ function button(r,p,x,y,w,h,label,on,options){
     const arrow=back||next;
     const size=o.size||24,style={font:'bold',align:'center'};
     const fit=Math.min(size,size*(w-(arrow?54:24))/Math.max(1,r.textWidth(label,size,style)));
-    const fg=o.textColor||(disabled?'#929ba8':on?'#ffffff':'#dae4f1');
+    const fg=o.textColor||(disabled?(p.graphite?'#969696':'#929ba8'):on?'#ffffff':p.graphite?'#eeeeee':'#dae4f1');
     r.text(label,x+w/2+(back?10:next?-10:0),cy+fit*.35,fit,fg,style);
     if(arrow){
         const a=back?x+24:x+w-24,b=a+(back?8:-8);
@@ -184,4 +192,4 @@ function pill(cv, P, xr, y, text, color) {
     return xr - w;
 }
 
-module.exports = { button, colours, glow, palette, value, slantBar, card, spark, stat, row, pill, fmt };
+module.exports = { graphite, button, colours, glow, palette, value, slantBar, card, spark, stat, row, pill, fmt };

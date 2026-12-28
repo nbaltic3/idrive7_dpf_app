@@ -460,6 +460,14 @@
     "Slimmer navigation": "底部选项卡",
     "More space for readings and controls.": "更多空间显示数据和控制。",
     "3D View": "3D 视图",
-    "Improved visibility on iDrive 7.": "改进 iDrive 7 显示。"
+    "Improved visibility on iDrive 7.": "改进 iDrive 7 显示。",
+    "OPF live readings": "OPF 实时读数",
+    "Filter readings take priority when responses slow down.": "响应变慢时先读取颗粒过滤器数据。",
+    "Diagnostic QR": "诊断二维码",
+    "Check response times, timeouts and transport errors.": "查看响应时间、超时和传输错误。",
+    "iDrive 7 theme": "iDrive 7 主题",
+    "Graphite navigation, buttons and settings.": "底栏、侧栏、按钮和设置采用深灰配色。",
+    "Transport busy": "传输忙",
+    "Transport error": "传输错误"
   }
 }

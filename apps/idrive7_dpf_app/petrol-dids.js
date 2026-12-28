@@ -51,27 +51,27 @@ function decode(spec,b){
 function lifetime(rate,count){
  return Math.max(15000,(Math.ceil(count/4)+1)*rate*1000);
 }
-function create(link,now,two,rate=()=>2){
- let family,expires=0,cursor=0,variant,dual=false;
+function create(link,now,two,rate=()=>2,queue){
+ let family,expires=0,variant,dual=false;
  const cache=new Map(),raw={};
  let rotation=0;
  function clear(){cache.clear();for(const id of Object.keys(raw))delete raw[id];}
  async function read(key,spec,active,bank){
     const id=spec.id,hi=id>>8,lo=id&255;
-    let b;
-    try{
-        b=await link.diag.physical(18,34,[hi,lo],1000,
-         u=>u[0]===98&&u[1]===hi&&u[2]===lo||u[0]===127&&u[1]===34,{maxRetries:0});
-    }catch(_){b=null;}
-    if(!active())return null;
+    const send=()=>link.diag.physical(18,34,[hi,lo],1000,
+        u=>u[0]===98&&u[1]===hi&&u[2]===lo||u[0]===127&&u[1]===34,
+        {maxRetries:0,callTimeoutMs:1000,pendingTimeoutMs:1500,hardTimeoutMs:3000});
+    const resultTime=queue?await queue.read(active,send):{data:await Promise.resolve().then(send).catch(()=>null)};
+    if(!resultTime||!active())return null;
+    const b=resultTime.data;
     const value=decode(spec,b);
     const hex=id.toString(16).toUpperCase(),prev=raw[hex],time=now();
     const ttl=key==='regen'?15000:lifetime(rate(),rotation);
     const bytes=b?(Buffer.from(b).toString('hex').toUpperCase().match(/../g)||[]).join(' ')||'--':'--';
-    const result=raw[hex]=quality.attempt(prev,{key,bank,value,unit:spec.unit,bytes},time,ttl);
-    if(id===0x55c8){
+    const result=raw[hex]=quality.attempt(prev,{key,bank,value,unit:spec.unit,bytes,ms:resultTime.ms,issue:resultTime.issue},time,ttl);
+    if(id===0x55c8||id===0x55ce){
         const ref=[raw['579B'],raw.EE2D,raw['54B6']].find(r=>r&&r.value!=null&&time-r.last.time<r.last.ttl);
-        quality.observeInlet(result,prev,ref&&ref.value);
+        quality.observePlaceholder(result,prev,ref&&ref.value);
     }
     // E854 support bit 6 is independent of the status and type bits.
     let mean=null;
@@ -82,7 +82,7 @@ function create(link,now,two,rate=()=>2){
     }
     if(spec!==idSpec){
         const use=result.held?result.last:{value,time,ttl};
-        cache.set(id,{key,value:use.value,mean,bank,t:use.time,ttl:use.ttl,retry:result.retry,suspect:result.suspect});
+        cache.set(id,{key,attempted:time,value:use.value,mean,bank,t:use.time,ttl:use.ttl,retry:result.retry,suspect:result.suspect});
     }
     return value;
  }
@@ -91,9 +91,10 @@ function create(link,now,two,rate=()=>2){
     if(now()>=expires){
         const id=await read('variant',idSpec,active);
         if(!active())return;
-        if(variant!==id){clear();cursor=0;dual=false;}
+        const identity=raw.F150;
+        if(variant!==id){clear();dual=false;}
         variant=id;family=families.get(id);expires=now()+(id==null?10000:60000);
-        raw.F150={key:'variant',index:id,bytes:id==null?'--':'62 F1 50 '+id.toString(16).padStart(6,'0').toUpperCase().match(/../g).join(' '),value:family||null,unit:''};
+        raw.F150=Object.assign(identity,{index:id,value:family||null});
     }
     const map=maps[family];
     if(!map)return;
@@ -126,12 +127,26 @@ function create(link,now,two,rate=()=>2){
     rotation=list.length+checks.length;
     let n=0;
     for(const [key,spec,bank] of checks){
-        if(!active())return;
+        if(!active()||(queue&&!queue.allowed(false)))return;
         n++;
         await read(key,spec,active,bank);
     }
-    for(let i=0;i<list.length&&n<4&&active();i++){
-        const [key,spec,bank]=list[cursor++%list.length],prev=cache.get(spec.id);
+    // Start with unseen readings, then prefer the displayed filter and
+    // regeneration signals. An ageing secondary reading still gets a turn.
+    const t=now();
+    const priority=new Set(['regen','soot','dp','filterTemp','lambda']);
+    if(!list.some(row=>row[0]==='filterTemp'))priority.add('substrate');
+    // Without a cached sample, honour the page's original request order.
+    // Order by the last attempt, not by a held sample's older timestamp.
+    const due=list.map((row,i)=>{
+        const cached=cache.get(row[1].id);
+        const age=cached?t-cached.attempted:Infinity;
+        return {row,score:age*(priority.has(row[0])?1.6:1),i};
+    });
+    due.sort((a,b)=>b.score-a.score||a.i-b.i);
+    for(const entry of due){
+        if(n>=4||!active()||(queue&&!queue.allowed(false)))break;
+        const [key,spec,bank]=entry.row,prev=cache.get(spec.id);
         if(prev&&prev.retry>now())continue;
         n++;
         await read(key,spec,active,bank);
@@ -147,7 +162,7 @@ function create(link,now,two,rate=()=>2){
         if(now()-r.t>=r.ttl||dual&&measured[r.key])continue;
         if(r.mean!=null)d.avgInterval=r.mean;
         if(r.value==null)continue;
-        if(r.suspect)banks[r.bank].suspectInlet=true;
+        if(r.suspect){banks[r.bank][r.key==='inlet'?'suspectInlet':'suspectOutlet']=true;continue;}
         if(r.key==='regen'){
             if(r.value==='NORMAL')d.normal=true;else d[r.value]=true;
             d.opfTimestamp=r.t;

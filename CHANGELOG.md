@@ -1,3 +1,10 @@
+## 0.3.2 — iDrive 7 theme and OPF diagnostics
+
+- Graphite navigation, buttons and settings on iDrive 7.
+- Improved OPF polling and temperature checks.
+- Diagnostic QR reports now include response times, timeouts and transport errors.
+- Performance optimizations.
+
 ## 0.3.1 — Settings and navigation
 
 - Illustrated Settings with red, orange and blue themes.

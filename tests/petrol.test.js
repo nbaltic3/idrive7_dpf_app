@@ -229,7 +229,7 @@ async function qualityChecks(){
  assert(!temperatureKey({inlet:d.inlet,suspectInlet:true}));
  assert(qr.text(report({settings,petrol:true,raw:d.raw})).includes('CHECK repeated'));
  ab=false;mode='timeout';d=await poll(6000);
- assert(!d.suspectInlet&&d.raw['579B'].held&&Number.isFinite(d.filterTemp));
+ assert(d.suspectInlet&&d.inlet==null&&d.raw['579B'].held&&Number.isFinite(d.filterTemp));
  assert.equal(d.raw['579B'].seconds,2);
  const text=qr.text(report({settings,petrol:true,raw:d.raw}));
  assert(text.includes('RAW 62 57 9B 19 52')&&text.includes('579B 3/1/0/0 held 2s'));
@@ -239,7 +239,7 @@ async function qualityChecks(){
  time=19000;assert(!reader.snapshot().filterTemp);
  mode='ok';d=await poll(23000);assert(Number.isFinite(d.filterTemp));
  mode='nrc';d=await poll(25000);assert(!d.filterTemp);
- await poll(55000);d=await poll(85000);
+ d=await poll(55000);assert(!d.suspectInlet&&Number.isFinite(d.inlet));d=await poll(85000);
  assert.equal(d.raw['579B'].refused,3);
  const attempts=count;await poll(150000);assert.equal(count,attempts);
  id=0xb8;mode='ok';d=await poll(211000);
@@ -254,3 +254,61 @@ async function qualityChecks(){
 }
 qualityChecks().catch(e=>{console.error(e);process.exitCode=1;});
 opfReport().catch(e=>{console.error(e);process.exitCode=1;});
+
+// B58 with intermittent bus failures. Simulated monotonic clock, no real ECU.
+async function timingChecks(){
+ const poll=require(app+'/petrol-poll'),qr=require(app+'/reading-qr');
+ const {report}=require(app+'/reading-report');
+ const settings={get:k=>({sparkLayout:'B58',rate:2})[k]};
+ let now=0,mode='ok',calls=[],gaps=[],reference=0;
+ const link={diag:{physical:async(ecu,sid,q,ms,match,opts)=>{
+    assert.equal(ecu,18);assert.equal(opts.maxRetries,0);
+    const id=sid===1?q[0]:q[0]*256+q[1];
+    calls.push(id);now+=40;
+    if(id===0xf150)return [98,...q,15,38,180];
+    if(mode==='timeout'){now+=960;return null;}
+    if(mode==='busy')throw Error('transport refused: TEMPORARILY_NOT_ACCEPTED');
+    if(mode==='error')throw Error('internal/private');
+    if(sid===1){
+        if(!id)return [65,0,16,16,0,0];
+        if(mode==='obd'&&id===12)return null;
+        return id===12?[65,12,31,64]:[65,4,125];
+    }
+    if(id===0x55ce||id===0x55c8)return [98,...q,10,mode==='valid'?172:171];
+    return [98,...q,25,++reference];
+ }}};
+ const p=create(link,()=>now,()=>false,()=>2,async ms=>{gaps.push(ms);now+=ms;});
+ const keys=['filterTemp','inlet','outlet','engineLoad'];
+ async function run(t,m,list=keys){
+    now=t;calls=[];mode=m;
+    await p.poll(()=>true,list);
+    return p.snapshot();
+ }
+ await run(0,'ok');assert(gaps.every(ms=>ms===20));
+ await run(2000,'ok');let d=await run(4000,'ok');
+ assert.equal(p.stats().period,2000);
+ assert(d.suspectInlet&&d.suspectOutlet&&!Number.isFinite(d.outlet));
+ d=await run(6000,'obd');
+ assert(!calls.includes(0x55ce)&&!calls.includes(0x55c8));
+ assert.equal(d.rpm,null);assert(Number.isFinite(d.engineLoad));
+ await run(8000,'busy');assert.deepStrictEqual(calls,[0x579b]);
+ await run(10000,'error',['soot','engineLoad']);assert.deepStrictEqual(calls,[0x5444]);
+ d=await run(12000,'timeout',['dp','ash','total','engineLoad']);
+ assert.equal(calls.length,2);assert(p.stats().gap>20);
+ assert.equal(poll.delay(2000,2300,p.stats()),500);
+ assert.equal(poll.delay(2000,320),1680);
+ const text=qr.text(report({settings,petrol:true,raw:d.raw,pollStats:p.stats()}));
+ assert(text.includes('busy 1 transport errors 1')&&!text.includes('internal/private'));
+ assert(text.includes('timeout 3')&&text.includes('start-start 2000'));
+ assert(text.includes('55CE After OPF RAW')&&text.includes('CHECK repeated'));
+ for(const part of qr.pages(text,false))qr.encode(part);
+ d=await run(16000,'obd');
+ assert(calls.indexOf(4)>=0&&calls.indexOf(4)<calls.indexOf(12));
+ assert(text.includes('579B ')&&text.includes('avg/max_ms'));
+ d=await run(36000,'valid');assert(Number.isFinite(d.inlet)&&Number.isFinite(d.outlet));
+ const all=['soot','dp','filterTemp','ash','total','inlet','outlet'];
+ for(let i=0;i<15;i++)d=await run(38000+i*2000,'valid',all);
+ assert(d.raw['5444'].ok>d.raw['5446'].ok&&d.raw['5446'].seconds<10);
+ console.log('B58 polling, adaptive spacing, OBD isolation, placeholder recheck and QR timings OK');
+}
+timingChecks().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1025,7 +1025,7 @@ class Display {
         const hx = HMI.left - pl.x;
         let sx;
         if(this.bottomTabs()){
-            this.cockpit.navigation(c,this.settings,tb,hx,H-this.barH(),W-hx,this.barH());
+            this.cockpit.navigation(c,this.settings,tb,hx,H-this.barH(),W-hx,this.barH(),t.graphite);
         } else {
         const title = this.screen.showHeaderTitle === false ? '' : this.screen.title || this.spec.title;
         const end = G.header(c, Object.assign({}, t, { bg: HMI.headBg }), hx, 0, HMI.status.x - pl.x - hx, FULL.headH,
@@ -1102,9 +1102,10 @@ class Display {
      * Height of the kit's slim bar: 0 for a screen with "bar": false in app.json (a game: its
      * bar buttons still exist in the HMI under the surface, for focus and taps, but aren't drawn).
      */
+    isId7() { return HMI === HMI7; }
     controlTheme() {
         const p=this.theme();
-        return this.bottomTabs() ? this.cockpit.theme(p,this.settings) : p;
+        return this.bottomTabs() ? this.cockpit.theme(p,this.settings,this.isId7()) : p;
     }
     bottomTabs() { return !!this.cockpit && this.ownable(); }
     barH() {

@@ -425,6 +425,14 @@
     "Slimmer navigation": "Barra più sottile",
     "More space for readings and controls.": "Più spazio per letture e comandi.",
     "3D View": "Vista 3D",
-    "Improved visibility on iDrive 7.": "Migliore visibilità su iDrive 7."
+    "Improved visibility on iDrive 7.": "Migliore visibilità su iDrive 7.",
+    "OPF live readings": "Letture OPF in tempo reale",
+    "Filter readings take priority when responses slow down.": "Le letture del filtro hanno priorità quando le risposte rallentano.",
+    "Diagnostic QR": "QR diagnostico",
+    "Check response times, timeouts and transport errors.": "Controlla tempi di risposta, timeout ed errori di trasporto.",
+    "iDrive 7 theme": "Tema iDrive 7",
+    "Graphite navigation, buttons and settings.": "Barre di navigazione, pulsanti e impostazioni in grigio grafite.",
+    "Transport busy": "Trasporto occupato",
+    "Transport error": "Errore di trasporto"
   }
 }

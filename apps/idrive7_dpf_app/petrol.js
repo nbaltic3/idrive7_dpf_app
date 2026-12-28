@@ -283,7 +283,7 @@ function create(settings,now){
  return {draw,suspend,reset,tick,previewOpf:()=>opts.opfTest,widgetBank(){
     return lastBank && lastBank===Number(settings.get('opfBank')) ? bank : settings.get('opfBank')===2?1:0;
  },widgetData(){return {data,bank:dual(latest||{})?bank+1:0};},controls(o){opts=o;if(demo()&&!o.dual&&bank){bank=0;last=-Infinity;trace=[];}},keys(){
-    const opf=['soot','dp','filterTemp','ash','substrate','inlet','regen','total','distance','before','outlet'];
+    const opf=['soot','dp','filterTemp','regen','substrate','total','ash','distance','before','inlet','outlet'];
     if(page==='Live data'){
         if(settings.get('raw')){
             const keys=rawKeys();
@@ -292,7 +292,9 @@ function create(settings,now){
             return keys;
         }
         const title=Object.keys(groups)[group-1];
-        return [...opf,...(title==='OPF'?['after']:[]),...(groups[title]||'timing target lambda').split(' '),'lambda','outlet'];
+        // Read the selected group's signals before the other list values on entry.
+        const visible=(groups[title]||'timing target lambda').split(' ');
+        return ['soot','dp','filterTemp','lambda',...visible,...opf,...(title==='OPF'?['after']:[])];
     }
     if(page==='3D VIEW'&&view==='VANOS')return ['rpm','engineLoad','pressure','inActual','outActual','inTarget','outTarget','lift'];
     if(page==='3D VIEW'&&view==='Ignition')return settings.get('ignitionAnimation')===true?['rpm','lambda','timing','injection','injectionTarget']:['regen'];

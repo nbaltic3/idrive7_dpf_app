@@ -3,10 +3,10 @@ const {colour}=require('./drive-theme');
 const {listSheet}=require('./kit/sheet');
 const {t}=require('./kit/i18n');
 const {withAlpha}=require('./kit/canvas');
-const {colours,glow,button}=require('./id7');
-function theme(p,settings){
+const {colours,glow,button,graphite}=require('./id7');
+function theme(p,settings,id7){
     const accent=colours[colour(settings)]||colours.red;
-    return Object.assign({},p,{accent,sel:accent,button});
+    return Object.assign({},p,{accent,sel:accent,button},id7?{graphite:true,bg:'#070707',dim:'#c4c4c4',text2:'#dddddd',line:'#343434'}:{});
 }
 const white='#ffffff',dim='#acbed2';
 const categories=['General','Notifications','Theme and graphics','Monitoring','Diagnostic readings','Information'];
@@ -41,15 +41,23 @@ function icon(r,name,x,y,c,k){
         for(let i=-1.5;i<1.6;i+=.75)line([9*Math.sin(i),-9*Math.cos(i)],[12*Math.sin(i),-12*Math.cos(i)]);
     }
 }
-function navigation(r,settings,tb,x,y,w,h){
+// The renderer supports vertical gradients. Draw the horizontal rail in
+// overlapping strips to avoid seams at fractional display scales.
+const rail=Array.from({length:17},(_,i)=>{
+    const g=25+i;
+    return '#'+g.toString(16)+(g+1).toString(16)+(g+3).toString(16);
+});
+function navigation(r,settings,tb,x,y,w,h,id7){
     const accent=colours[colour(settings)]||colours.red;
     const badges=tb.badges.filter(Boolean),reserve=badges.length?badges.some(b=>b.text!=='DEMO')?250:128:0;
     const tw=(w-reserve)/Math.max(1,tb.tabs.length);
-    r.fillRect(x,y,w,h,'#0b1016');
+    if(id7)graphite(r,x,y,w,h);
+    else r.fillRect(x,y,w,h,'#0b1016');
     r.tabRects=tb.tabs.map((tab,i)=>{
-        const a=x+i*tw,on=i===tb.sel,c=on?white:dim;
+        const a=x+i*tw,on=i===tb.sel,c=on?white:id7?'#e4e4e5':dim;
+        if(on && id7)r.fillRect(a,y,tw,h,'#0b1016');
         if(on){glow(r,a,y,tw,h,accent);r.fillRect(a,y,tw,4,accent);}
-        else r.fillRect(a,y+12,1,h-24,'#303842');
+        else r.fillRect(a,y+12,1,h-24,id7?'#535456':'#303842');
         const name=tab==='Settings'?'sliders':/3D/i.test(tab)?'cube':/live/i.test(tab)?'graph':/history/i.test(tab)?'clock':/regen/i.test(tab)?'engine':'dial';
         icon(r,name,a+35,y+h/2,c,.92);
         label(r,t(tab).toUpperCase(),a+62,y+h/2+8,23,c,tw-76,'left',true);
@@ -206,28 +214,32 @@ function panel(settings,options){
     sh.draw=(r,p)=>{
         const accent=colours[colour(settings)]||colours.red;
         if(sh.child)return original.draw.call(sh,r,Object.assign({},p,{accent,sel:accent}));
-        r.clear('#04070a');
+        const id7=p.graphite, secondary=id7?p.dim:dim;
+        r.clear(id7?p.bg:'#04070a');
         const targets=[],x=470,w=r.w-x-32,end=x+w,petrol=settings.get('engineProfile')==='petrol';
-        r.fillRect(0,0,456,520,'#0c1016');
-        r.fillRect(455,0,1,520,'#324153');
+        if(id7)rail.forEach((c,i)=>r.fillRect(i*27,0,Math.min(29,456-i*27),520,c));
+        else r.fillRect(0,0,456,520,'#0c1016');
+        r.fillRect(455,0,1,520,id7?'#78797a':'#324153');
         categories.forEach((s,i)=>{
-            const y=46+i*77,on=i===category,c=on?white:dim;
+            const y=46+i*77,on=i===category,c=on?white:id7?'#e4e4e5':dim;
             if(on){
+                if(id7)r.fillRect(16,y,424,72,'#0c1016');
                 glow(r,16,y,424,72,accent);r.fillRect(16,y,5,72,accent);
                 r.polyline([[405,y+28],[413,y+36],[405,y+44]],2,c);
                 if(left&&sh.controller)r.strokeRoundRect(16,y,424,72,2,2,accent);
             }
             icon(r,icons[i],58,y+36,c,1.2);
-            label(r,s,100,y+46,27,on?white:'#d8e1eb',295,'left',true);
+            label(r,s,100,y+46,27,on?white:id7?'#eeeeee':'#d8e1eb',295,'left',true);
             targets.push({x:16,y,w:424,h:72,act(){sh.select(i);sh.controller=false;}});
         });
-        r.roundRect(x,45,w,150,8,'#111922');
+        if(id7)r.card(x,45,w,150,8,[[0,'#212224'],[1,'#151617']]);
+        else r.roundRect(x,45,w,150,8,'#111922');
         r.fillRect(x+30,69,56,4,accent);
         const info=['DPF/OPF Monitor','KOMBI / iDrive / Audio','Red / Orange / Blue',petrol?'OPF':'DPF','UDS / OBD','DPF/OPF Monitor'];
         label(r,sh.open?sh.open.label:sh.clusterMenu?clusterLabel:categories[category],x+30,121,36,white,w-580,'left',true);
         const backX=x+30;
-        button(r,{accent},backX,141,166,46,'Back',false,{size:22});
-        label(r,category===2 && settings.get('followDrive') ? (settings.driveFamily||'Highlight colour') : info[category],backX+186,172,22,dim,w-780);
+        button(r,{accent,graphite:id7},backX,141,166,46,'Back',false,{size:22});
+        label(r,category===2 && settings.get('followDrive') ? (settings.driveFamily||'Highlight colour') : info[category],backX+186,172,22,secondary,w-780);
         artwork(r,category,end-286,120,accent,petrol,options.version);
         const rows=sh.rows();
         sh.focus=sh.open?sh.focus:clamp(sh.focus,rows.length);
@@ -235,7 +247,8 @@ function panel(settings,options){
         rows.slice(start,start+5).forEach((row,j)=>{
             const y=203+j*61,i=start+j,z=end-34;
             const on=sh.controller&&!left&&pos()===i;
-            r.fillRect(x,y,w,59,on?withAlpha(accent,.34):j%2?'#090e14':'#10161d');
+            if(id7&&!on)graphite(r,x,y,w,59,j%2);
+            else r.fillRect(x,y,w,59,on?withAlpha(accent,.34):j%2?'#090e14':'#10161d');
             if(on)r.fillRect(x,y,5,59,accent);
             let room=w-160;
             const key=!sh.open&&items[i].key;
@@ -248,14 +261,14 @@ function panel(settings,options){
                     targets.push({x:a,y,w:80,h:60,act(){sh.focus=i;left=false;sh.controller=false;settings.set(key,k);}});
                 });
             }else if(row.kind==='toggle'){
-                r.roundRect(z-72,y+13,72,34,17,row.on?accent:'#414954');
+                r.roundRect(z-72,y+13,72,34,17,row.on?accent:id7?'#545454':'#414954');
                 r.circle(z-(row.on?17:55),y+30,13,white);
             }else if(row.kind==='radio'){
-                r.circle(z-14,y+30,14,row.on?accent:dim);r.circle(z-14,y+30,row.on?6:11,row.on?white:'#111922');
+                r.circle(z-14,y+30,14,row.on?accent:secondary);r.circle(z-14,y+30,row.on?6:11,row.on?white:id7?'#202020':'#111922');
             }else{
-                if(row.kind==='more')r.polyline([[z-8,y+22],[z,y+30],[z-8,y+38]],2,dim);
+                if(row.kind==='more')r.polyline([[z-8,y+22],[z,y+30],[z-8,y+38]],2,secondary);
                 if(row.value!=null){
-                    label(r,row.value,z-28,y+39,24,dim,w*.42,'right');
+                    label(r,row.value,z-28,y+39,24,secondary,w*.42,'right');
                     room=w-Math.min(w*.42,r.textWidth(String(row.value),24))-115;
                 }
             }
@@ -265,7 +278,7 @@ function panel(settings,options){
                 const result=sh.choose();reveal();return result;
             }});
         });
-        if(rows.length>5)r.roundRect(end+9,203+start*305/rows.length,6,1525/rows.length,3,dim);
+        if(rows.length>5)r.roundRect(end+9,203+start*305/rows.length,6,1525/rows.length,3,secondary);
         targets.push({x:backX-8,y:135,w:182,h:58,act:()=>sh.open||sh.clusterMenu?sh.back():'close'});
         return targets;
     };

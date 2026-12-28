@@ -1,6 +1,6 @@
-# DPF/OPF Monitor v0.3.1 — Pre-release
+# DPF/OPF Monitor v0.3.2
 
-- Illustrated Settings with red, orange and blue themes.
-- Engine profile is now under General, below Language.
-- Bottom navigation leaves the top bar free for iDrive.
+- Graphite navigation, buttons and settings on iDrive 7.
+- Improved OPF polling and temperature checks.
+- Diagnostic QR reports now include response times, timeouts and transport errors.
 - Performance optimizations.

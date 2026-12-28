@@ -466,3 +466,11 @@ Keep the English key exactly as written, including spaces and punctuation. Some 
 | `More space for readings and controls.` | Settings → Information → Release notes |
 | `3D View` | Settings → Information → Release notes |
 | `Improved visibility on iDrive 7.` | Settings → Information → Release notes |
+| `OPF live readings` | Settings → Information → Release notes |
+| `Filter readings take priority when responses slow down.` | Settings → Information → Release notes |
+| `Diagnostic QR` | Settings → Information → Release notes |
+| `Check response times, timeouts and transport errors.` | Settings → Information → Release notes |
+| `iDrive 7 theme` | Settings → Information → Release notes |
+| `Graphite navigation, buttons and settings.` | Settings → Information → Release notes |
+| `Transport busy` | Diagnostic readings |
+| `Transport error` | Diagnostic readings |

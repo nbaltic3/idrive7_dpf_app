@@ -1,11 +1,11 @@
 'use strict';
 const changes=[
-    "New Settings layout",
-    "Choose Diesel or Petrol in General, below Language.",
-    "Bottom navigation",
-    "The top bar stays free for iDrive.",
-    "Performance optimizations",
-    "Background charts and diesel 3D View."
+    "OPF live readings",
+    "Filter readings take priority when responses slow down.",
+    "Diagnostic QR",
+    "Check response times, timeouts and transport errors.",
+    "iDrive 7 theme",
+    "Graphite navigation, buttons and settings."
 ];
 function sheet(version){
     const close=()=>'close';

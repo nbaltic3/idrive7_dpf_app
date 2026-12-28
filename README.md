@@ -2,19 +2,26 @@
 
 ![DPF/OPF Monitor](apps/idrive7_dpf_app/icon.png)
 
-Track soot, exhaust temperatures, differential pressure and regeneration on your BMW’s central display. **DPF/OPF Monitor** supports diesel particulate filters (DPF) and offers a read-only preview for petrol particulate filters (OPF) on selected BMW engine controllers.
+Track soot mass, exhaust temperatures, differential pressure and regeneration on your BMW’s central display. Monitor diesel particulate filters (DPF) or try the read-only petrol preview (OPF) on supported engine controllers.
 
-- **Live monitoring** combines five-minute graphs, grouped diagnostic replies, regeneration history, background tracking and optional [KOMBI notifications](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render).
-- **Realistic 3D cutaways** modeled after original BMW components show the filter cores, glow plugs, EGR cooler, ignition and Double VANOS in motion. Demo mode lets you explore them without a vehicle.
-- **Forced regeneration request (diesel only)** is an experimental, opt-in feature. After two confirmations, the app requests a driving regeneration. The DDE decides when conditions allow it. Stationary regeneration is unavailable. [Read the warning before use](#experimental-driving-regeneration-request).
+- **Live data** includes five-minute charts, regeneration history, background monitoring and QR reports for missing readings.
+- **3D views** show the filter, glow plugs and EGR on diesel, or the filter, ignition and Double VANOS on petrol. Explore them in demo mode.
+- **Regeneration alerts** can appear on the iDrive screen or [instrument cluster](#kombi-notification-type-on-idrive-7), with an optional BMW gong. Cluster alerts require [Cluster Render](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render).
+- **Experimental diesel regeneration** requires two confirmations. The DDE decides when to start while driving. Stationary regeneration is unavailable. Tested only with simulated responses. [Read the warning](#experimental-driving-regeneration-request).
 
-Monitoring was developed on a BMW X5 G05 25d with iDrive 7. The regeneration request has only been tested with simulated responses.
+**[What's new in v0.3.2](CHANGELOG.md)**
 
-**Compatibility** — Thanks to [Giuseppe Salatino's ID8 work](https://github.com/giuseppesalatino-boop/mgu-apps-id8), the same package is expected to work on ID7 and ID8. I have no access to an ID8 vehicle to test compatibility. The wide layout was checked in the emulator. Store installation and operation on ID8 hardware remain unverified.
+- **iDrive 7** uses a darker graphite finish for navigation, buttons and settings. The iDrive 8 theme stays the same.
+- **OPF monitoring** prioritizes filter readings when the engine controller responds slowly and rechecks suspected temperature placeholders.
+- **Diagnostic QR reports** now include response times, timeouts and transport errors.
 
-**New in v0.2.12** On supported iDrive 7 clusters, KOMBI alerts now work without an active map. Choose **Default** or **Always visible** in [Notification type](#kombi-notification-type-on-idrive-7).
+**Navigation and settings**
 
-**Installation fix in v0.2.11** — Fixes MGU Store updates on head units that cannot read `statusGearboxDrive`. If v0.2.10 failed to install, update directly from v0.2.9. [Release notes](RELEASE_NOTES.md)
+- Bottom navigation keeps the iDrive status bar clear. Use the controller’s **Back** button or tap **Back** to return one menu level.
+- In the illustrated **Settings** menu, switch between diesel and petrol under **General** and manage cluster alerts under **Notifications → Cluster Notifications**.
+- Under **Theme and graphics**, choose red, orange or blue manually or assign a colour to Comfort, Sport, Eco and eDrive where supported. Plus and Individual variants share their mode’s colour.
+
+**Compatibility** — Developed on a BMW X5 G05 25d with iDrive 7. Thanks to [Giuseppe Salatino’s ID8 work](https://github.com/giuseppesalatino-boop/mgu-apps-id8), one package targets both systems. The wide layout was tested in the emulator. Installation and operation on iDrive 8 hardware remain unverified.
 
 ## Screenshots
 
@@ -114,7 +121,7 @@ Open **Settings → Notifications**.
 
 ## Reporting missing readings
 
-1. Leave the affected page open for a few polling cycles.
+1. For slow updates, leave the affected page open for about two minutes before collecting the report.
 2. While parked, open **Overview → Issues?** or **Settings → Diagnostic readings** and select the QR icon.
 3. Scan and copy all numbered parts into a GitHub issue or private message. Include your vehicle, iDrive version and the affected page. For KOMBI issues, include the **Cluster Render status** and any waiting reason.
 
@@ -125,6 +132,7 @@ The report covers readings attempted so far. It includes controller details, fai
 
 - If your scanner opens a search, try **Copy via email draft**. Copy the message body and discard the draft without sending. Mail apps may sync drafts.
 - Opening the report takes a snapshot. Older raw replies can differ from current readings. Unsupported fields may still show `--` after a successful report.
+- On petrol engines, a repeated `0A AB` reading from `55C8` or `55CE` while the reference temperature changes can indicate a placeholder. The app hides the suspect reading and retries after 30 seconds.
 - On DME8FF_R `0F26B4`, enable raw replies and use **Live Data → OPF → Read once** to check `54B6` and `54B7`. Automatic polling skips these IDs.
 - For notification issues, describe what you saw or heard. A successful service reply alone cannot confirm a visible banner or audible gong.
 

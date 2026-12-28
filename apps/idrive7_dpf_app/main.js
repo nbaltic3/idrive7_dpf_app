@@ -96,6 +96,12 @@ mgu.run({
         const link = new ReadOnlyDiag(ctx.signals, log, {
             pollOptions: { maxRetries: 1, retryBaseMs: 200, callTimeoutMs: 1000, pendingTimeoutMs: 1500, hardTimeoutMs: 3000 }
         });
+        // TASU broadcasts are shared. Do not assign an unaddressed event to a DID.
+        let tasErrors=0,tasRejects=0;
+        if(link.diag && link.diag.on){
+            link.diag.on('tasError',()=>{if(petrol()&&polling)tasErrors++;});
+            link.diag.on('tasReject',()=>{if(petrol()&&polling)tasRejects++;});
+        }
         link.init().catch(e => log.warn('diagnostic init: ' + e));                                   // in the background: the screen must not wait for it
         const rd = new DidReader(link, { ecu: cfg.ecu });
         const flags = {};
@@ -188,6 +194,7 @@ mgu.run({
         async function poll() {
             pollTimer = null;
             if (polling || requesting) return;
+            const started=mono(),petrolCycle=petrol();
             polling = true;
             let recovered = false;
             try {
@@ -280,8 +287,10 @@ mgu.run({
             } catch (e) { offline = Math.min(3, offline + 1); log.warn('engine unit poll: ' + e); }
             finally {
                 polling = false;
+                const interval=Math.max(foreground ? 1 : 2,settings.get('rate')||2)*1000;
+                const wait=petrolCycle && petrol()?require('./petrol-poll').delay(interval,mono()-started,petrolReader&&petrolReader.stats()):interval;
                 if(enabled()) schedule(offline ? (foreground ? [0,1000,2000,5000] : [0,10000,20000,60000])[offline] :
-                    recovered && foreground ? 150 : Math.max(foreground ? 1 : 2, settings.get('rate') || 2) * 1000);
+                    recovered && foreground ? 150 : wait);
             }
         }
         function refreshPolicy() {
@@ -493,7 +502,7 @@ mgu.run({
             if(!['engineProfile','demo','sparkLayout'].includes(k))return;
             if(k==='engineProfile'){readGlow=readEgr=glowSample=egrSample=null;}
             if(k==='engineProfile')audio.reset();
-            session++;petrolReader=null;liveTraces.clear();liveGroup=0;
+            session++;tasErrors=tasRejects=0;petrolReader=null;liveTraces.clear();liveGroup=0;
             if(petrolUI)petrolUI.reset();
             regen=null;demo=null;demoVals=null;trace.length=0;lastTrace=-Infinity;
             Object.keys(at).forEach(key=>delete at[key]);
@@ -929,6 +938,11 @@ mgu.run({
             return require('./reading-report').open({
                 settings, petrol:petrol(), demo:settings.get('demo')==='on', previewFailures:()=>previewFailures,
                 raw:petrolReader ? petrolReader.snapshot().raw : {},
+                renderer:display && display.gpu && display.gpu.ready && display.place ? {
+                    native:display.gpu.native,embed:display.gpu.info && display.gpu.info.embed,
+                    y:display.place.y,w:display.place.w,h:display.place.h
+                }:null,
+                pollStats:petrolReader ? Object.assign({tasErrors,tasRejects},petrolReader.stats()) : null,
                 previewOpf:ctx.dpfPreview&&petrol()&&settings.get('demo')==='on'?petrolView().previewOpf():null,
                 rd, cfg, names:NAMES, egr:egr.signals, glow:require('./glow-data').signals,
                 variant:fail.variant?null:live.variant,lastLayer:cluster.lastLayer,notificationErrors:[audio.error(),central.error()]
@@ -986,6 +1000,7 @@ mgu.run({
             if (!pageVisible()) { suspendModels(); return; }
             animatedFlow = false;
             const P = ID7.palette(driveTheme.colour(settings)), d = snap;
+            P.graphite = !!(display && display.isId7 && display.isId7());
             const width = display && display.pageWidth ? display.pageWidth() : W;
             const cv = ctx.canvas(width,H).clear(P.bg);
             const tabs = pages();

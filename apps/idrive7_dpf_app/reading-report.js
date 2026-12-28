@@ -78,18 +78,25 @@ function report(ctx,simulate){
                     ' = '+value+(r.unit?' '+(r.unit==='°C'?'C':r.unit):'')+(r.seconds!=null?' age '+r.seconds+' s':'')+
                     (r.suspect?' CHECK repeated 0A AB':''));
             }
-            if(r.ok!=null&&(valid||/^[0-9A-F]{2}$/.test(id))){
+            if(r.ok!=null&&(valid||id==='F150'||/^[0-9A-F]{2}$/.test(id))){
+                const a=r.timing;
                 stats.push(id+' '+[r.ok,r.missed,r.refused,r.other].join('/')+
-                    (r.retry===Infinity?' paused':'')+(r.held?' held '+r.seconds+'s':''));
+                    (r.retry===Infinity?' paused':'')+(r.held?' held '+r.seconds+'s':'')+
+                    (a?' '+(a.n?Math.round(a.sum/a.n)+'/'+a.max:'--')+' '+a.busy+'/'+a.errors:''));
             }
             const label=r.key==='support'?'OBD':r.key==='distance'?'Since regeneration':labels[r.key]||r.key;
             if(r.key==='variant'&&Number.isInteger(index)){attempts++;continue;}
             check(r.bank?t(label)+' B2':label,id,!r.suspect&&r.value!=null&&r.value!=='--',r.bytes);
             if(r.suspect&&!r.held)rows[rows.length-1].reason='Possible placeholder value';
             if(r.retry===Infinity&&r.streak>=3)rows[rows.length-1].reason='Repeated NRC 31';
-            if(r.held)rows[rows.length-1].reason=t('no reply')+' · '+r.seconds+' s';
+            if(r.issue||r.held){
+                const reason=r.issue==='busy'?'Transport busy':r.issue==='transport'?'Transport error':'no reply';
+                rows[rows.length-1].reason=r.held?t(reason)+' · '+r.seconds+' s':reason;
+            }
         }
-        if(stats.length)replies.push('ID OK/NoReply/NRC31/Other',...stats);
+        replies.push(...require('./petrol-poll').report(raw,test?test.pollStats:ctx.pollStats));
+        if(stats.length)replies.push('ID OK/NoReply/NRC31/Other'+
+            (Object.keys(raw).some(id=>raw[id].timing)?' avg/max_ms busy/errors(in Other)':''),...stats);
         if(replies.length)rows[2].replies=replies;
     }else{
         const positives=new Map();
@@ -118,6 +125,12 @@ function report(ctx,simulate){
         if(positives.size)rows[2].replies=Array.from(positives.values());
     }
     if(rows.length===3)rows.push({label:attempts?'All attempted readings succeeded.':'No readings attempted yet.'});
+    const gpu=ctx.renderer;
+    if(gpu && [gpu.w,gpu.h,gpu.y].every(Number.isFinite)){
+        if(!rows[2].replies)rows[2].replies=[];
+        rows[2].replies.push('Renderer '+(gpu.native?'mgu-render/1':'legacy')+' layer '+gpu.w+'x'+gpu.h+' y='+gpu.y+
+            (gpu.native?' embed offered='+(gpu.embed?'yes':'no'):''));
+    }
     if(!demo && /^(map|panel) (waiting|shown|suspended|stalled|hidden|error)$/.test(ctx.lastLayer)){
         if(!rows[2].replies)rows[2].replies=[];
         rows[2].replies.push('KOMBI last overlay: '+ctx.lastLayer);
