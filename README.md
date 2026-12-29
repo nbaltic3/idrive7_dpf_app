@@ -11,16 +11,6 @@ Track soot mass, exhaust temperatures, differential pressure and regeneration on
 
 **[What's new in v0.3.2](CHANGELOG.md)**
 
-- **iDrive 7** uses a darker graphite finish for navigation, buttons and settings. The iDrive 8 theme stays the same.
-- **OPF monitoring** prioritizes filter readings when the engine controller responds slowly and rechecks suspected temperature placeholders.
-- **Diagnostic QR reports** now include response times, timeouts and transport errors.
-
-**Navigation and settings**
-
-- Bottom navigation keeps the iDrive status bar clear. Use the controller’s **Back** button or tap **Back** to return one menu level.
-- In the illustrated **Settings** menu, switch between diesel and petrol under **General** and manage cluster alerts under **Notifications → Cluster Notifications**.
-- Under **Theme and graphics**, choose red, orange or blue manually or assign a colour to Comfort, Sport, Eco and eDrive where supported. Plus and Individual variants share their mode’s colour.
-
 **Compatibility** — Developed on a BMW X5 G05 25d with iDrive 7. Thanks to [Giuseppe Salatino’s ID8 work](https://github.com/giuseppesalatino-boop/mgu-apps-id8), one package targets both systems. The wide layout was tested in the emulator. Installation and operation on iDrive 8 hardware remain unverified.
 
 ## Screenshots
