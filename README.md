@@ -1,5 +1,11 @@
 # DPF/OPF Monitor for BMW iDrive 7 and 8
 
+![Free](https://img.shields.io/badge/price-free-2ea44f)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![iDrive 7 and 8](https://img.shields.io/badge/iDrive-7%20%26%208-1c69d4)
+![3 languages](https://img.shields.io/badge/languages-3-f28c28)
+![No telemetry](https://img.shields.io/badge/telemetry-none-555)
+
 ![DPF/OPF Monitor](apps/idrive7_dpf_app/icon.png)
 
 Track soot mass, exhaust temperatures, differential pressure and regeneration on your BMW’s central display. Monitor diesel particulate filters (DPF) or try the read-only petrol preview (OPF) on supported engine controllers.
