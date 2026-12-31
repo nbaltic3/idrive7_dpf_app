@@ -1,9 +1,11 @@
 # DPF/OPF Monitor for BMW iDrive 7 and 8
 
+> **German edition** of [sas46/idrive7_dpf_app](https://github.com/sas46/idrive7_dpf_app) v0.3.2. **[Deutsche Anleitung](README.de.md)**
+
 ![Free](https://img.shields.io/badge/price-free-2ea44f)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![iDrive 7 and 8](https://img.shields.io/badge/iDrive-7%20%26%208-1c69d4)
-![3 languages](https://img.shields.io/badge/languages-3-f28c28)
+![4 languages](https://img.shields.io/badge/languages-4-f28c28)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-555)
 
 ![DPF/OPF Monitor](apps/idrive7_dpf_app/icon.png)
@@ -66,8 +68,8 @@ Choose an engine profile, configure notifications, select a highlight colour and
 ## Installation
 
 - You need a rooted iDrive unit with [MGU Store](https://github.com/robertnisipeanu/mgu-store) installed.
-- Add `sas46/idrive7_dpf_app` as a repository in MGU Store, then install **DPF/OPF Monitor**.
-- Open **Settings → General → Language** to choose English (default), Italiano or 简体中文. Change distance and temperature units under **Settings → General**.
+- Add `nbaltic3/idrive7_dpf_app` as a repository in MGU Store, then install **DPF/OPF Monitor**.
+- Open **Settings → General → Language** to choose English (default), Deutsch, Italiano or 简体中文. Change distance and temperature units under **Settings → General**.
 
 ## Monitoring
 

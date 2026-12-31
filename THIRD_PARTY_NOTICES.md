@@ -18,6 +18,8 @@ Upstream Kit: https://github.com/cauliflowermossgrape/idrive7-apps
 See kit/LICENSE for MIT copyright and permission notices.
 Rendering ecosystem: Robert Nisipeanu and IterioDev (upstream integration).
 Font licenses: kit/runtime/fonts/OFL-Barlow.txt and OFL-NotoSansSC.txt.
+German letters in kit/runtime/fonts (label, bold, light, num): rendered from Ubuntu Sans, Ubuntu Font Licence 1.0,
+https://ubuntu.com/legal/font-licence
 DPF/OPF Monitor maintenance: sas46.
 
 Cluster Render JavaScript client (unmodified), Copyright (C) 2026 Robert Nisipeanu, MPL-2.0. Source and license are included in apps/idrive7_dpf_app/cluster_render_client.js and apps/idrive7_dpf_app/LICENSE. The MIT license applies to our original code, not the MPL-covered client.

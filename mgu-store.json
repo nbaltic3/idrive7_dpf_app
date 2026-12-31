@@ -5,6 +5,10 @@
       "description": "Live diesel DPF monitoring and read-only petrol OPF preview on selected BMWs. Track soot, temperatures, pressure and regeneration with history, background monitoring, KOMBI alerts, ID7 Home widgets and realistic 3D cutaways. Experimental diesel driving regeneration request. ID8 untested.",
       "author": "sas46",
       "texts": {
+        "de": {
+          "title": "DPF/OPF Monitor",
+          "description": "Überwacht den Dieselpartikelfilter (DPF) und zeigt OPF-Werte ausgewählter BMW-Benziner an, nur lesend. Ruß, Temperaturen, Druck und Regenerationen mit Verlauf, Hintergrundüberwachung, KOMBI-Meldungen, ID7-Home-Widgets und 3D-Schnittbildern. Experimentell: Regeneration während der Fahrt anfordern (Diesel). ID8 nicht getestet."
+        },
         "it": {
           "title": "DPF/OPF Monitor",
           "description": "Monitoraggio DPF diesel e anteprima OPF benzina in sola lettura su BMW compatibili. Fuliggine, temperature, pressione e rigenerazioni con cronologia, monitoraggio in background, avvisi KOMBI, widget Home ID7 e sezioni 3D realistiche. Richiesta sperimentale di rigenerazione diesel in marcia. ID8 non testato."
