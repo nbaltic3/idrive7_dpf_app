@@ -13,11 +13,11 @@ assert selector['key'] == 'language' and selector['default'] == 'en'
 template = json.loads((root / 'translations/template.json').read_text(encoding='utf-8'))['strings']
 guide = (root / 'translations/PHRASE_GUIDE.md').read_text(encoding='utf-8')
 assert all(f'| `{key}` |' in guide for key in template)
-for lang in ('it', 'CN'):
+for lang in ('it', 'CN', 'de'):
     strings = json.loads((root / f'translations/languages/{lang}.json').read_text(encoding='utf-8'))['strings']
     missing = [key for key in template if not strings.get(key, '').strip()]
     assert not missing, (lang, missing)
-print(f'{len(template)} phrases covered in Italian, Simplified Chinese and the phrase guide')
+print(f'{len(template)} phrases covered in Italian, Simplified Chinese, German and the phrase guide')
 expected = [['en', 'English']]
 for file in sorted((root / 'translations/languages').glob('*.json')):
     catalog = json.loads(file.read_text(encoding='utf-8'))
@@ -26,7 +26,7 @@ assert selector['options'] == expected
 subprocess.run(['node', '-e', '''
 const assert = require('assert'), i = require('./i18n');
 assert.equal(i.t('Regeneration running'), 'Regeneration running');
-for (const language of ['it','CN']) {
+for (const language of ['it','CN','de']) {
     i.setLanguage(language);
     const path = require('path'), base = path.resolve('../../../../../translations');
     const template = require(path.join(base,'template.json')).strings;
@@ -42,6 +42,11 @@ i.setLanguage('it');
 assert.equal(i.t('Settings'), 'Impostazioni');
 assert.equal(i.t('Regeneration requested'), 'Rigenerazione richiesta');
 assert.equal(i.t('Regeneration running'), 'Rigenerazione in corso');
+i.setLanguage('de');
+assert.equal(i.t('Settings'), 'Einstellungen');
+assert.equal(i.t('Regeneration requested'), 'Regeneration angefordert');
+assert.equal(i.t('REGENERATION'), 'REGENERATION');
+assert.equal(i.t('Page 2 of 3'), 'Seite 2 von 3');
 i.setLanguage('en');
 assert.equal(i.t('Regeneration running'), 'Regeneration running');
 '''], cwd=kit, check=True)
